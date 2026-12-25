@@ -73,8 +73,6 @@ input,select,textarea,.go{display:block;width:100%;margin-top:6px}
 .admin-hero .stat span{font-size:.72rem;color:#cbd5ff}
 .msg{background:linear-gradient(135deg,#fff7d6,#ffeaa7);color:#5b4700;border:1px solid #f5d76e;font-weight:700}
 .wait-card{background:linear-gradient(135deg,#fff7d6,#ffeaa7);color:#5b4700;border:1px solid #f5d76e;text-align:center;padding:26px;border-radius:22px;margin-top:14px}
-.backbar{display:flex;justify-content:flex-start;margin-bottom:6px}
-.backbtn{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;padding:8px 13px;border-radius:999px;background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow)}
 .fade{animation:fade .3s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(max-width:480px){
@@ -104,7 +102,7 @@ input,select,textarea,.go{display:block;width:100%;margin-top:6px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,deleteUser,updateEmail,updatePassword,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,deleteUser,updateEmail,updatePassword,sendPasswordResetEmail,setPersistence,browserLocalPersistence} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {getFirestore,collection,doc,query,where,onSnapshot,setDoc,updateDoc,deleteDoc,runTransaction,getDoc,getDocs} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const app=initializeApp({
@@ -116,13 +114,14 @@ const app=initializeApp({
   appId:"1:262784685791:web:54d68132fc4d3d6bc53b6a"
 });
 const auth=getAuth(app),fs=getFirestore(app);
+/* جلسة محفوظة على الجهاز */
+setPersistence(auth,browserLocalPersistence).catch(()=>{});
 
-/* ============ الترجمة (شكاوي) ============ */
 const L={
 title:['دورك محفوظ.. ووقتك لك','Votre tour est gardé, votre temps est à vous','Your turn is saved, your time is yours'],
 cust:['جهة الزبائن','Espace clients','Customers'],custD:['اختر أي بريد واحجز دورك','Choisissez un bureau et réservez','Pick any office and book'],
 pro:['جهة البريد والبنك','Espace poste et banque','Post and bank'],proD:['حساب خاص بكل مكتب','Un compte par bureau','One account per office'],
-home:['الصفحة الرئيسية','Accueil','Home'],back:['الرجوع لاختيار الجهة','Retour au choix','Back to choose'],
+home:['الصفحة الرئيسية','Accueil','Home'],
 first:['الاسم','Prénom','First name'],last:['اللقب','Nom','Last name'],birth:['تاريخ الميلاد','Date de naissance','Date of birth'],phone:['رقم الهاتف','Téléphone','Phone'],
 office:['البريد أو الوكالة (اكتب الاسم)','Bureau ou agence (saisissez)','Office or branch (type it)'],svc:['الخدمة','Service','Service'],take:['احجز تذكرتي','Obtenir mon ticket','Get my ticket'],
 ahead:['عدد من قبلك','Avant vous','People ahead'],called:['حان دورك، تقدّم إلى الشباك','C’est votre tour','It’s your turn'],cancel:['إلغاء التذكرة','Annuler le ticket','Cancel ticket'],remove:['نزع الحجز','Retirer la réservation','Remove booking'],from:['المرسل (الاسم واللقب)','Expéditeur (nom complet)','Sender (full name)'],to:['إلى','À','To'],
@@ -306,11 +305,9 @@ function ticketCard(x){
 }
 const icon=k=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${{book:'M5 4h14v17H5zM8 2v4M16 2v4M12 10v6M9 13h6',mine:'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10',cp:'M4 4h16v13H9l-5 4zM12 8v3M12 14h.01',screen:'M3 4h18v13H3zM8 21h8M12 17v4',stats:'M4 20V10M12 20V4M20 20v-7'}[k]}"/></svg>`;
 
-function backBar(){return `<div class="backbar"><button class="backbtn" data-a="home">🏠 ${t('back')}</button></div>`}
-
 function customer(){
   if(!uid){
-    return backBar()+`<div class="card fade" id="f"><strong>${t(reg?'signup':'login')}</strong>
+    return `<div class="card fade" id="f"><strong>${t(reg?'signup':'login')}</strong>
       ${reg?field('first')+field('last')+field('birth','date')+field('phone','tel'):''}
       ${field('email','email')}${field('pass','password')}
       ${reg?`<label><input type="checkbox" required> ${t('agree')}</label>`:''}
@@ -318,12 +315,12 @@ function customer(){
       <p><button data-a="reg">${t(reg?'login':'signup')}</button> ${reg?'':`<button data-a="reset">${t('forgot')}</button>`}</p></div>`;
   }
   if(isOffice()){
-    return backBar()+`<div class="card fade"><p>${t('notCustomer')}</p>
+    return `<div class="card fade"><p>${t('notCustomer')}</p>
       <div class="row"><button class="go" data-a="goPro">${t('goPro')}</button><button data-a="out">${t('out')}</button></div></div>`;
   }
-  if(!profile)return backBar()+`<div class="card"><button data-a="out">${t('out')}</button></div>`;
+  if(!profile)return `<div class="card"><button data-a="out">${t('out')}</button></div>`;
   const u=profile,mine=cp.filter(c=>c.uid==uid);
-  let h=backBar()+`<nav class="tabs">${['book','mine','cp'].map(k=>`<button data-tab="${k}" aria-pressed="${tab==k}">${icon(k)}${t(k)}${k=='cp'&&mine.some(c=>c.reply)?' 🔔':''}</button>`).join('')}</nav>
+  let h=`<nav class="tabs">${['book','mine','cp'].map(k=>`<button data-tab="${k}" aria-pressed="${tab==k}">${icon(k)}${t(k)}${k=='cp'&&mine.some(c=>c.reply)?' 🔔':''}</button>`).join('')}</nav>
   <div class="card row"><strong>${esc(u.first)} ${esc(u.last)}</strong><button data-a="out">${t('out')}</button></div>`;
   if(tab=='book')h+=`<div class="card" id="f">${field('office','text','offices')}${field('svc','text','services')}${officesList()}${list('services',SV.map(v=>v[l]))}
     <label>${t('date')}<input id="date" type="date" min="${today()}" style="display:block;width:100%"></label>
@@ -345,24 +342,24 @@ function customer(){
 
 function proAuth(){
   if(!uid){
-    return backBar()+`<div class="card fade" id="f">${oreg?field('oname'):''}${field('email','email')}${field('pass','password')}
+    return `<div class="card fade" id="f">${oreg?field('oname'):''}${field('email','email')}${field('pass','password')}
       <button class="go" data-a="login">${t(oreg?'osign':'login')}</button>
       <p><button data-a="oreg">${t(oreg?'login':'osign')}</button></p></div>`;
   }
   if(isOffice()){
     if(offices[uid].approved!==true){
-      return backBar()+`<div class="wait-card fade"><h2>⏳ ${t('pending')}</h2><p>${esc(offices[uid].name)}</p><button data-a="out">${t('out')}</button></div>`;
+      return `<div class="wait-card fade"><h2>⏳ ${t('pending')}</h2><p>${esc(offices[uid].name)}</p><button data-a="out">${t('out')}</button></div>`;
     }
     return desk();
   }
-  return backBar()+`<div class="card fade"><p>${t('notoffice')}</p>
+  return `<div class="card fade"><p>${t('notoffice')}</p>
     <div class="row"><button class="go" data-a="goCust">${t('goCust')}</button><button data-a="out">${t('out')}</button></div></div>`;
 }
 
 function desk(){
   const all=queue.filter(x=>x.officeId==uid&&x.day==today()),w=waiting(uid),done=all.filter(x=>x.called);
   const rows=tickets.filter(x=>x.officeId==uid&&x.day>=today()).sort((a,b)=>a.day.localeCompare(b.day)||a.no-b.no);
-  let h=backBar()+`<nav class="tabs">${['book','screen','stats','cp'].map(k=>`<button data-dtab="${k}" aria-pressed="${dtab==k}">${icon(k)}${t(k)}</button>`).join('')}</nav>
+  let h=`<nav class="tabs">${['book','screen','stats','cp'].map(k=>`<button data-dtab="${k}" aria-pressed="${dtab==k}">${icon(k)}${t(k)}</button>`).join('')}</nav>
   <div class="card row"><strong>${esc(offices[uid].name)}</strong><button data-a="out">${t('out')}</button></div>`;
   if(dtab=='screen')return h+`<p><button class="go" data-a="full">${t('full')}</button></p><p><a style="color:var(--v2)" href="#screen" target="_blank">${t('second')}</a></p>`+screenView(uid);
   if(dtab=='stats')return h+statsView();
@@ -402,10 +399,10 @@ function draw(){
   if(area==='cust')h+=customer();
   if(area==='pro')h+=proAuth();
   if(area==='admin'){
-    if(!isAdmin)h+=backBar()+`<div class="card fade"><details open><summary>🛡️ ${t('adminKeyPrompt')}</summary>
+    if(!isAdmin)h+=`<div class="card fade"><details open><summary>🛡️ ${t('adminKeyPrompt')}</summary>
       <label>${t('adminKeyLabel')}<input id="admkey" type="password" value="${esc(admKeyInput)}" style="display:block;width:100%"></label>
       <button class="go" data-a="unlockAdmin">${t('login')}</button></details></div>`;
-    else h+=backBar()+adminView();
+    else h+=adminView();
   }
   const tv=(location.hash=='#screen'||full)&&area==='pro'&&isOffice();
   if(tv)h+=`<div style="position:fixed;inset:0;z-index:20;overflow:auto;background:var(--bg);padding:24px;font-size:2rem;text-align:center"><strong>${esc(offices[uid].name)}</strong>${screenView(uid)}${full?`<button data-a="unfull">${t('close')}</button>`:''}</div>`;
@@ -552,7 +549,6 @@ document.onclick=async e=>{
         const v={called:Date.now(),win};
         await updateDoc(ref('queue',x.id),v);
         await updateDoc(ref('tickets',x.id),v);
-        /* ===== النداء الصوتي بالعربية ===== */
         try{
           const who=[x.first,x.last].filter(Boolean).join(' ').trim();
           const arTxt=`حان دور الرقم ${x.no}${who?`، ${who}`:''}، يرجى التوجه إلى الشباك ${win}`;
@@ -590,10 +586,10 @@ document.onclick=async e=>{
   b.disabled=false;draw();
 };
 
-/* ============ التوجيه الصارم بدون خلط ============ */
+/* التوجيه الصارم: لا تحويل قسري بين الزبائن والبريد */
 function syncArea(){
   const a=readArea();
-  area=a;          /* لا تحويل قسري بين الزبائن والبريد */
+  area=a;
   draw();
 }
 addEventListener('hashchange',syncArea);
