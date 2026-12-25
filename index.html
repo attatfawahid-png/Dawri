@@ -52,7 +52,7 @@ input:focus{outline:3px solid var(--sun)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import {getAuth,sendEmailVerification,sendPasswordResetEmail,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getAuth,sendPasswordResetEmail,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {getFirestore,collection,doc,query,where,onSnapshot,setDoc,updateDoc,deleteDoc,getDocs,runTransaction} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyCwa3Ig1DjVHlRxWGNuaISb6ZgEPUGf8fg",authDomain:"dawri-596fd.firebaseapp.com",projectId:"dawri-596fd",storageBucket:"dawri-596fd.firebasestorage.app",messagingSenderId:"262784685791",appId:"1:262784685791:web:54d68132fc4d3d6bc53b6a"});
 const auth=getAuth(app),fs=getFirestore(app);
@@ -98,6 +98,7 @@ Object.assign(L,{email:['البريد الإلكتروني','E-mail','Email'],ve
 did:['أكدت بريدي','J’ai confirmé','I confirmed'],resend:['أعد إرسال الرابط','Renvoyer le lien','Resend link'],forgot:['نسيت كلمة السر؟','Mot de passe oublié ?','Forgot password?'],mailed:['تم الإرسال، تفقّد بريدك.','Envoyé, consultez votre e-mail.','Sent, check your email.'],notyet:['لم يتم التأكيد بعد.','Pas encore confirmé.','Not confirmed yet.'],asoffice:['أنت داخل بحساب مكتب. اخرج للدخول كزبون.','Vous êtes connecté comme bureau.','You are signed in as an office.'],
 policy:['نجمع الاسم واللقب وتاريخ الميلاد والهاتف والبريد لتنظيم الدور فقط. يطلع عليها المكتب الذي تحجز فيه. يمكنك حذف حسابك.','Nom, date de naissance, téléphone et e-mail servent à gérer la file. Le bureau choisi les voit. Vous pouvez supprimer votre compte.','Name, birth date, phone and email are used to run the queue. The office you book sees them. You can delete your account.']});
 L.weak=['كلمة السر: 8 أحرف على الأقل.','Mot de passe : 8 caractères min.','Password: at least 8 characters.'];
+Object.assign(L,{verify:['أرسلنا رمزاً من 4 أرقام إلى بريدك. تفقّد أيضاً الرسائل غير المرغوب فيها.','Un code à 4 chiffres a été envoyé par e-mail. Vérifiez les spams.','We emailed you a 4-digit code. Check spam too.'],resend:['أعد إرسال الرمز','Renvoyer le code','Resend code'],wait:['انتظر دقيقة قبل طلب رمز جديد.','Attendez une minute.','Wait a minute first.'],limit:['بلغت الحد اليومي للرموز.','Limite quotidienne atteinte.','Daily code limit reached.'],expired:['انتهت صلاحية الرمز، اطلب رمزاً جديداً.','Code expiré, demandez-en un nouveau.','Code expired, request a new one.'],server:['تعذر إرسال الرمز، حاول لاحقاً.','Envoi impossible, réessayez.','Couldn’t send the code, try later.']});
 const SV=[['سحب أموال','Retrait','Withdrawal'],['إيداع أموال','Versement','Deposit'],['البطاقة الذهبية','Carte Edahabia','Edahabia card'],['استلام طرد','Retrait de colis','Parcel pickup']];
 const $=i=>document.getElementById(i),t=k=>L[k][l];
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -129,7 +130,7 @@ const icon=k=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" strok
 function customer(){
 if(!uid)return `<div class="card" id="f"><strong>${t(reg?'signup':'login')}</strong>${reg?field('first')+field('last')+field('birth','date')+field('phone','tel'):''}${field('email','email')}${field('pass','password')}${reg?`<label><input type="checkbox" required> ${t('agree')}</label><details><summary>${t('privacy')}</summary><p>${t('policy')}</p></details>`:''}<button class="go" data-a="auth">${t(reg?'signup':'login')}</button><p><button data-a="reg">${t(reg?'login':'signup')}</button> ${reg?'':`<button data-a="reset">${t('forgot')}</button>`}</p></div>`;
 if(offices[uid])return `<div class="card"><p>${t('asoffice')}</p><button data-a="out">${t('out')}</button></div>`;
-if(!auth.currentUser?.emailVerified)return `<div class="card"><p>${t('verify')}</p><button class="go" data-a="verified">${t('did')}</button><p><button data-a="resend">${t('resend')}</button> <button data-a="out">${t('out')}</button></p></div>`;
+if(!auth.currentUser?.emailVerified)return `<div class="card"><div id="f"><p>${t('verify')}</p><label>${t('otp')}<input id="otp" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" required></label><button class="go" data-a="verified">${t('confirm')}</button></div><p><button data-a="resend">${t('resend')}</button> <button data-a="out">${t('out')}</button></p></div>`;
 if(!profile)return `<div class="card"><button data-a="out">${t('out')}</button></div>`;
 const u=profile,mine=cp.filter(c=>c.uid==uid);
 let h=`<nav class="tabs">${['book','mine','cp'].map(k=>`<button data-tab="${k}" aria-pressed="${tab==k}">${icon(k)}${t(k)}${k=='cp'&&mine.some(c=>c.reply)?' 🔔':''}</button>`).join('')}</nav><div class="card row"><strong>${esc(u.first)} ${esc(u.last)}</strong><button data-a="out">${t('out')}</button></div>`;
@@ -207,7 +208,10 @@ const phone=$('phone').value.replace(/\s/g,'');if(!/^0[567]\d{8}$/.test(phone)){
 if(pw.length<8){msg='weak';return}
 const data={first:$('first').value,last:$('last').value,birth:$('birth').value,phone,email,consent:new Date().toISOString()};
 const r=await createUserWithEmailAndPassword(auth,email,pw);
-await setDoc(ref('users',r.user.uid),data);await sendEmailVerification(r.user);tab='book'}
+await setDoc(ref('users',r.user.uid),data);tab='book';await code('send')}
+async function code(action,value){
+const r=await fetch('/api/code',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await auth.currentUser.getIdToken()},body:JSON.stringify({action,code:value})});
+if(r.ok)return true;msg=(await r.json().catch(()=>({}))).error;if(!L[msg])msg='server';return false}
 async function remove(){
 for(const x of tickets)await drop(x);
 for(const c of cp)await deleteDoc(ref('complaints',c.id));
@@ -223,13 +227,13 @@ if(a=='reg')reg=!reg;
 if(a=='oreg')oreg=!oreg;
 if(a=='full'){full=true;document.documentElement.requestFullscreen?.().catch(()=>{})}
 if(a=='unfull'){full=false;if(document.fullscreenElement)document.exitFullscreen()}
-if(['auth','login','take'].includes(a)&&!valid())return;
+if(['auth','login','take','verified'].includes(a)&&!valid())return;
 if(a=='reset'&&!$('email').reportValidity())return;
 b.disabled=true;
 try{
 if(a=='auth')await enter();
-if(a=='verified'){await auth.currentUser.reload();if(auth.currentUser.emailVerified)await auth.currentUser.getIdToken(true);else msg='notyet'}
-if(a=='resend'){await sendEmailVerification(auth.currentUser);msg='mailed'}
+if(a=='verified'&&await code('check',$('otp').value)){await auth.currentUser.reload();await auth.currentUser.getIdToken(true)}
+if(a=='resend'&&await code('send'))msg='mailed'
 if(a=='reset'){await sendPasswordResetEmail(auth,$('email').value);msg='mailed'}
 if(a=='login'&&oreg){const name=$('oname').value;if($('pass').value.length<8)msg='short';else if(Object.values(offices).some(o=>key(o.name)==key(name)))msg='taken';else{const r=await createUserWithEmailAndPassword(auth,$('email').value,$('pass').value);await setDoc(ref('offices',r.user.uid),{name,approved:false});oreg=false}}
 else if(a=='login'){const r=await signInWithEmailAndPassword(auth,$('email').value,$('pass').value);if(!offices[r.user.uid]){await signOut(auth);msg='notoffice'}}
