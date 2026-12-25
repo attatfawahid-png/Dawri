@@ -9,301 +9,79 @@
 <style>
 :root{
   color-scheme:light;
-  --bg:#eef2ff;
-  --card:#ffffffd9;
-  --glass:#ffffffb3;
-  --ink:#0a1a42;
-  --mute:#5b6a8f;
-  --line:#dbe3f4;
-  --sun:#ffc929;
-  --v1:#4f46e5;
-  --v2:#7c3aed;
-  --ok:#16a34a;
-  --bad:#dc2626;
-  --warn:#f59e0b;
+  --bg:#eef2ff;--card:#ffffffd9;--glass:#ffffffb3;--ink:#0a1a42;--mute:#5b6a8f;
+  --line:#dbe3f4;--sun:#ffc929;--v1:#4f46e5;--v2:#7c3aed;--ok:#16a34a;--bad:#dc2626;--warn:#f59e0b;
   --shadow:0 18px 45px rgba(79,70,229,.16);
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media(prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    color-scheme:dark;
-    --bg:#070b1a;
-    --card:#111a36d9;
-    --glass:#0f1c42b3;
-    --ink:#eef2ff;
-    --mute:#9daad3;
-    --line:#223365;
-    --shadow:0 18px 45px rgba(0,0,0,.5);
+    color-scheme:dark;--bg:#070b1a;--card:#111a36d9;--glass:#0f1c42b3;--ink:#eef2ff;--mute:#9daad3;
+    --line:#223365;--shadow:0 18px 45px rgba(0,0,0,.5);
   }
 }
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{
   margin:0;
-  background:
-    radial-gradient(900px 450px at 85% -10%,#7c3aed22,transparent),
-    radial-gradient(800px 400px at 0% 0%,#4f46e522,transparent),
-    var(--bg);
-  color:var(--ink);
-  font:400 16px/1.7 Alexandria,Tahoma,sans-serif;
-  min-height:100vh;
+  background:radial-gradient(900px 450px at 85% -10%,#7c3aed22,transparent),
+             radial-gradient(800px 400px at 0% 0%,#4f46e522,transparent),var(--bg);
+  color:var(--ink);font:400 16px/1.7 Alexandria,Tahoma,sans-serif;min-height:100vh;
 }
-
-/* ===== Header متناسق لا يغطي المحتوى ===== */
 header{
-  position:relative;
-  background:linear-gradient(135deg,#0b1a4a 0%,#312e81 50%,#6d28d9 100%);
-  color:#fff;
-  padding:16px 16px 28px;
-  border-radius:0 0 26px 26px;
-  box-shadow:var(--shadow);
-  overflow:hidden;
+  position:relative;background:linear-gradient(135deg,#0b1a4a 0%,#312e81 50%,#6d28d9 100%);
+  color:#fff;padding:16px 16px 26px;border-radius:0 0 26px 26px;box-shadow:var(--shadow);overflow:hidden;
 }
-.top{
-  max-width:780px;
-  margin:0 auto;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-}
-.top strong{
-  font-size:1.35rem;
-  font-weight:800;
-  color:var(--sun);
-  display:flex;
-  align-items:center;
-  gap:8px;
-}
-.top button{
-  background:#ffffff16;
-  border:1px solid #ffffff2b;
-  color:#fff;
-  padding:6px 11px;
-  border-radius:99px;
-  font-size:.78rem;
-  font-weight:600;
-  cursor:pointer;
-}
-.top [aria-pressed=true]{
-  background:var(--sun);
-  color:#0a1a42;
-  border-color:var(--sun);
-}
-header h1{
-  max-width:780px;
-  margin:14px auto 0;
-  font-size:1.35rem;
-  font-weight:800;
-  line-height:1.45;
-  text-align:center;
-}
-
-/* ===== المحتوى لا يتداخل مع الهيدر ===== */
-main{
-  max-width:780px;
-  margin:18px auto 0;
-  padding:0 14px 44px;
-  position:relative;
-  z-index:2;
-}
-
-button,input,select,textarea{
-  font:inherit;
-  color:var(--ink);
-  background:var(--card);
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:12px 13px;
-  transition:.18s;
-}
+.top{max-width:780px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top strong{font-size:1.35rem;font-weight:800;color:var(--sun);display:flex;align-items:center;gap:8px}
+.top button{background:#ffffff16;border:1px solid #ffffff2b;color:#fff;padding:6px 11px;border-radius:99px;font-size:.78rem;font-weight:600;cursor:pointer}
+.top [aria-pressed=true]{background:var(--sun);color:#0a1a42;border-color:var(--sun)}
+header h1{max-width:780px;margin:14px auto 0;font-size:1.35rem;font-weight:800;line-height:1.45;text-align:center}
+main{max-width:780px;margin:18px auto 0;padding:0 14px 44px;position:relative;z-index:2}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;transition:.18s}
 input{min-width:0}
 button{cursor:pointer;font-weight:600}
 button:hover{transform:translateY(-1px)}
 button:disabled{opacity:.6;cursor:not-allowed;transform:none}
-
-.tabs{
-  display:flex;
-  gap:6px;
-  background:var(--glass);
-  padding:6px;
-  border-radius:18px;
-  box-shadow:var(--shadow);
-  margin-top:10px;
-  flex-wrap:wrap;
-}
-.tabs button{
-  flex:1 1 120px;
-  border:0;
-  background:transparent;
-  box-shadow:none;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:2px;
-  font-size:.8rem;
-  padding:10px 8px;
-}
-.tabs [aria-pressed=true]{
-  background:linear-gradient(135deg,var(--v1),var(--v2));
-  color:#fff;
-}
-
-.card{
-  background:var(--card);
-  border:1px solid var(--line);
-  border-radius:20px;
-  padding:18px;
-  margin-top:14px;
-  overflow-wrap:anywhere;
-  box-shadow:var(--shadow);
-}
-
-label{
-  display:block;
-  font-weight:600;
-  font-size:.86rem;
-  margin-bottom:13px;
-}
-input,select,textarea,.go{
-  display:block;
-  width:100%;
-  margin-top:6px;
-}
-.go{
-  background:linear-gradient(135deg,var(--sun),#ffb300);
-  border:0;
-  color:#0a1a42;
-  font-weight:800;
-}
-
-.ticket{
-  background:linear-gradient(160deg,#0b1a4a,#312e81 60%,#4c1d95);
-  color:#fff;
-  text-align:center;
-  border:0;
-  border-top:8px solid var(--sun);
-}
-.ticket b{
-  display:block;
-  font-size:4.4rem;
-  font-weight:800;
-  color:var(--sun);
-  line-height:1.1;
-}
-.ticket button{
-  background:#ffffff16;
-  border:1px solid #ffffff33;
-  color:#fff;
-}
-
-.door{
-  display:block;
-  width:100%;
-  text-align:start;
-  padding:22px;
-  margin-top:14px;
-  border-radius:22px;
-  background:var(--card);
-  box-shadow:var(--shadow);
-  border:1px solid var(--line);
-  border-inline-start:8px solid var(--sun);
-  position:relative;
-  overflow:hidden;
-}
-.door b{
-  display:block;
-  font-size:1.2rem;
-  font-weight:800;
-  margin-bottom:2px;
-}
-.door span{
-  color:var(--mute);
-  font-size:.86rem;
-}
-
-.stats{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  text-align:center;
-  gap:8px;
-}
+.tabs{display:flex;gap:6px;background:var(--glass);padding:6px;border-radius:18px;box-shadow:var(--shadow);margin-top:10px;flex-wrap:wrap}
+.tabs button{flex:1 1 130px;border:0;background:transparent;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.8rem;padding:10px 8px}
+.tabs [aria-pressed=true]{background:linear-gradient(135deg,var(--v1),var(--v2));color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:14px;overflow-wrap:anywhere;box-shadow:var(--shadow)}
+label{display:block;font-weight:600;font-size:.86rem;margin-bottom:13px}
+input,select,textarea,.go{display:block;width:100%;margin-top:6px}
+.go{background:linear-gradient(135deg,var(--sun),#ffb300);border:0;color:#0a1a42;font-weight:800}
+.ticket{background:linear-gradient(160deg,#0b1a4a,#312e81 60%,#4c1d95);color:#fff;text-align:center;border:0;border-top:8px solid var(--sun)}
+.ticket b{display:block;font-size:4.4rem;font-weight:800;color:var(--sun);line-height:1.1}
+.ticket button{background:#ffffff16;border:1px solid #ffffff33;color:#fff}
+.door{display:block;width:100%;text-align:start;padding:22px;margin-top:14px;border-radius:22px;background:var(--card);box-shadow:var(--shadow);border:1px solid var(--line);border-inline-start:8px solid var(--sun);position:relative;overflow:hidden}
+.door b{display:block;font-size:1.2rem;font-weight:800;margin-bottom:2px}
+.door span{color:var(--mute);font-size:.86rem}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:8px}
 .stats button{padding:12px 6px;font-size:.76rem;border-radius:14px}
 .stats b{display:block;font-size:1.7rem;color:var(--v2);font-weight:800}
-
-.row{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-  flex-wrap:wrap;
-}
-
-.badge{
-  display:inline-block;
-  padding:3px 11px;
-  border-radius:999px;
-  font-size:.73rem;
-  font-weight:800;
-}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:.73rem;font-weight:800}
 .badge-wait{background:#fff3cd;color:#856404}
 .badge-ok{background:#d4edda;color:#155724}
-
-.btn-approve{
-  background:linear-gradient(135deg,#22c55e,#16a34a);
-  border:0;color:#fff;padding:9px 15px;border-radius:12px;
-}
-.btn-reject{
-  background:linear-gradient(135deg,#f87171,#dc2626);
-  border:0;color:#fff;padding:9px 15px;border-radius:12px;
-}
-.btn-revoke{
-  background:linear-gradient(135deg,#fbbf24,#f59e0b);
-  border:0;color:#0a1a42;padding:9px 15px;border-radius:12px;
-}
+.btn-approve{background:linear-gradient(135deg,#22c55e,#16a34a);border:0;color:#fff;padding:9px 15px;border-radius:12px}
+.btn-reject{background:linear-gradient(135deg,#f87171,#dc2626);border:0;color:#fff;padding:9px 15px;border-radius:12px}
+.btn-revoke{background:linear-gradient(135deg,#fbbf24,#f59e0b);border:0;color:#0a1a42;padding:9px 15px;border-radius:12px}
 .btn-mini{padding:7px 11px;font-size:.78rem;border-radius:10px}
-
-.admin-hero{
-  background:linear-gradient(135deg,#111a36,#312e81);
-  color:#fff;
-  border:0;
-}
-.admin-hero .stat{
-  background:#ffffff12;
-  border:1px solid #ffffff22;
-  border-radius:14px;
-  padding:12px;
-  text-align:center;
-}
+.admin-hero{background:linear-gradient(135deg,#111a36,#312e81);color:#fff;border:0}
+.admin-hero .stat{background:#ffffff12;border:1px solid #ffffff22;border-radius:14px;padding:12px;text-align:center;cursor:pointer}
 .admin-hero .stat b{display:block;font-size:1.5rem;color:var(--sun)}
 .admin-hero .stat span{font-size:.72rem;color:#cbd5ff}
-
-.msg{
-  background:linear-gradient(135deg,#fff7d6,#ffeaa7);
-  color:#5b4700;
-  border:1px solid #f5d76e;
-  font-weight:700;
-}
-.wait-card{
-  background:linear-gradient(135deg,#fff7d6,#ffeaa7);
-  color:#5b4700;
-  border:1px solid #f5d76e;
-  text-align:center;
-  padding:26px;
-  border-radius:22px;
-  margin-top:14px;
-}
+.msg{background:linear-gradient(135deg,#fff7d6,#ffeaa7);color:#5b4700;border:1px solid #f5d76e;font-weight:700}
+.wait-card{background:linear-gradient(135deg,#fff7d6,#ffeaa7);color:#5b4700;border:1px solid #f5d76e;text-align:center;padding:26px;border-radius:22px;margin-top:14px}
 .fade{animation:fade .3s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-
 @media(max-width:480px){
   header h1{font-size:1.15rem}
   .top strong{font-size:1.2rem}
   .door{padding:18px}
   .card{padding:16px}
   .ticket b{font-size:3.6rem}
+  .stats{grid-template-columns:repeat(2,1fr)}
 }
 </style>
 </head>
@@ -315,9 +93,7 @@ input,select,textarea,.go{
       <span>دَوري <small style="font-size:.75rem;color:#fff;opacity:.85">Dawri</small></span>
     </strong>
     <div dir="ltr">
-      <button data-l="0">عربية</button>
-      <button data-l="1">FR</button>
-      <button data-l="2">EN</button>
+      <button data-l="0">عربية</button><button data-l="1">FR</button><button data-l="2">EN</button>
     </div>
   </div>
   <h1 id="title"></h1>
@@ -339,7 +115,7 @@ const app=initializeApp({
 });
 const auth=getAuth(app),fs=getFirestore(app);
 
-/* ============ الترجمة ============ */
+/* ============ الترجمة (مع تصحيح "الشكاوى") ============ */
 const L={
 title:['دورك محفوظ.. ووقتك لك','Votre tour est gardé, votre temps est à vous','Your turn is saved, your time is yours'],
 cust:['جهة الزبائن','Espace clients','Customers'],custD:['اختر أي بريد واحجز دورك','Choisissez un bureau et réservez','Pick any office and book'],
@@ -417,7 +193,6 @@ statTickets:['التذاكر','Tickets','Tickets'],
 statCp:['الشكاوى','Réclamations','Complaints'],
 statQueue:['في الانتظار','En attente','Waiting'],
 pending:['حساب المكتب في انتظار موافقة الإدارة.','Compte en attente d’approbation.','Account waiting for approval.'],
-wrongArea:['هذا الرابط مخصص لجهة أخرى. تم تحويلك.','Ce lien est pour un autre espace. Redirection.','Wrong area. Redirected.'],
 notCustomer:['هذا الحساب حساب مكتب، استعمل رابط البريد.','Ce compte est un bureau.','This is an office account.']
 };
 
@@ -458,11 +233,12 @@ function adminView(){
   const pend=allOffices().filter(([k,o])=>o.approved!==true),appr=allOffices().filter(([k,o])=>o.approved===true);
   const stats=`<div class="card admin-hero fade">
     <div class="stats">
-      <div class="stat"><b>${allOffices().length}</b><span>${t('statOffices')}</span></div>
-      <div class="stat"><b>${usersList.length}</b><span>${t('statUsers')}</span></div>
-      <div class="stat"><b>${tickets.length}</b><span>${t('statTickets')}</span></div>
-      <div class="stat"><b>${cp.length}</b><span>${t('statCp')}</span></div>
-      <div class="stat"><b>${queue.filter(x=>!x.called).length}</b><span>${t('statQueue')}</span></div>
+      <div class="stat" data-adm="pend"><b>${pend.length}</b><span>⏳ ${t('pendList')}</span></div>
+      <div class="stat" data-adm="appr"><b>${appr.length}</b><span>✅ ${t('apprList')}</span></div>
+      <div class="stat" data-adm="users"><b>${usersList.length}</b><span>👥 ${t('usersTab')}</span></div>
+      <div class="stat" data-adm="cp"><b>${cp.length}</b><span>📩 ${t('cpTab')}</span></div>
+      <div class="stat" data-adm="set"><b>⚙️</b><span>${t('settingsTab')}</span></div>
+      <div class="stat" data-adm="pend"><b>${queue.filter(x=>!x.called).length}</b><span>${t('statQueue')}</span></div>
     </div>
   </div>`;
   const tabs=`<nav class="tabs">
@@ -705,7 +481,7 @@ async function remove(){
 }
 
 document.onclick=async e=>{
-  const b=e.target.closest('button');if(!b)return;
+  const b=e.target.closest('button, .stat');if(!b)return;
   const d=b.dataset,a=d.a;idle=Date.now();msg='';detail='';admMsg='';
   if(d.l){l=+d.l;draw();return}
   if(d.pick){$('office').value=d.pick;return}
@@ -714,7 +490,7 @@ document.onclick=async e=>{
   if(d.view)view=d.view;
   if(d.win)win=+d.win;
   if(d.show)shown=d.show;
-  if(d.adm){adminTab=d.adm;if(d.adm==='users'||d.adm==='pend')loadUsers();}
+  if(d.adm){adminTab=d.adm;if(d.adm==='users'||d.adm==='pend')loadUsers();draw();return}
   if(a=='cust'){location.hash='#cust';area='cust';msg='';draw();return}
   if(a=='pro'){location.hash='#pro';area='pro';msg='';draw();return}
   if(a=='goPro'){location.hash='#pro';area='pro';msg='';draw();return}
