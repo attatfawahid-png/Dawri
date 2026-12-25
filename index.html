@@ -48,9 +48,14 @@ input:focus{outline:3px solid var(--sun)}
 </head>
 <body>
 <header><div class="top"><strong style="display:flex;align-items:center;gap:8px"><svg width="40" height="40" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#ffc929" d="M6 8h36a3 3 0 0 1 3 3v8a5 5 0 0 0 0 10v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-8a5 5 0 0 0 0-10v-8a3 3 0 0 1 3-3z"/><path fill="none" stroke="#0a1a42" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M15 24l6 6 12-13"/></svg><span>دَوري <small style="font-size:.8rem;color:#fff">Dawri</small></span></strong><div dir="ltr"><button data-l="0">عربية</button><button data-l="1">FR</button><button data-l="2">EN</button></div></div><h1 id="title"></h1></header>
-<main><div id="app" aria-live="polite"></div></main>
+<main><div id="app" aria-live="polite"></div><div id="rc"></div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,RecaptchaVerifier,signInWithPhoneNumber,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getFirestore,collection,doc,query,where,onSnapshot,setDoc,updateDoc,deleteDoc,getDocs,runTransaction} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyCwa3Ig1DjVHlRxWGNuaISb6ZgEPUGf8fg",authDomain:"dawri-596fd.firebaseapp.com",projectId:"dawri-596fd",storageBucket:"dawri-596fd.firebasestorage.app",messagingSenderId:"262784685791",appId:"1:262784685791:web:54d68132fc4d3d6bc53b6a"});
+const auth=getAuth(app),fs=getFirestore(app);
 const L={
 title:['دورك محفوظ.. ووقتك لك','Votre tour est gardé, votre temps est à vous','Your turn is saved, your time is yours'],
 cust:['جهة الزبائن','Espace clients','Customers'],custD:['اختر أي بريد واحجز دورك','Choisissez un bureau et réservez','Pick any office and book'],
@@ -81,114 +86,164 @@ otp:['رمز التأكيد','Code de vérification','Verification code'],sms:['
 agree:['أوافق على معالجة معطياتي لحجز الدور ومعالجة الشكاوى','J’accepte le traitement de mes données pour les tickets et réclamations','I agree to my data being used for tickets and complaints'],
 privacy:['خصوصيتي (القانون 18-07)','Ma vie privée (loi 18-07)','My privacy (Law 18-07)'],policy:['نجمع الاسم واللقب وتاريخ الميلاد والهاتف لتنظيم الدور فقط. يطلع عليها المكتب الذي تحجز فيه. يمكنك الاطلاع عليها أو حذفها. للتصحيح، احذف الحساب وأنشئه من جديد.','Nom, date de naissance et téléphone servent à gérer la file. Le bureau choisi les voit. Vous pouvez les consulter ou les supprimer.','Name, birth date and phone are used to run the queue. The office you book sees them. You can view or delete them.'],
 del:['حذف حسابي ومعطياتي','Supprimer mon compte','Delete my account'],sure:['اضغط مرة أخرى لتأكيد الحذف','Appuyez encore pour confirmer','Tap again to confirm'],show:['إظهار الرقم','Afficher le numéro','Show number'],
-short:['كلمة سر الموظف: 6 أحرف على الأقل.','Mot de passe agent : 6 caractères min.','Staff password: at least 6 characters.'],locked:['محاولات كثيرة، انتظر دقيقة.','Trop d’essais, attendez une minute.','Too many attempts, wait a minute.'],
+short:['كلمة سر المكتب: 8 أحرف على الأقل.','Mot de passe agent : 8 caractères min.','Staff password: at least 8 characters.'],locked:['محاولات كثيرة، انتظر دقيقة.','Trop d’essais, attendez une minute.','Too many attempts, wait a minute.'],
 full:['📺 عرض بملء الشاشة','📺 Plein écran','📺 Full screen'],second:['فتح في نافذة ثانية','Ouvrir dans une 2e fenêtre','Open in a second window'],close:['إغلاق العرض','Fermer','Close'],
 note:['نسخة عرض · غير مرتبطة ببريد الجزائر أو أي بنك','Version de démonstration · sans lien avec Algérie Poste ni une banque','Preview version · not affiliated with Algeria Post or any bank']};
+Object.assign(L,{sms:['أدخل الرمز الذي وصلك في رسالة SMS','Saisissez le code reçu par SMS','Enter the code sent by SMS'],email:['البريد الإلكتروني للمكتب','E-mail du bureau','Office email'],pass:['كلمة السر','Mot de passe','Password'],
+note:['خدمة مستقلة غير معتمدة من بريد الجزائر أو أي بنك','Service indépendant non affilié à Algérie Poste ni à une banque','Independent service, not affiliated with Algeria Post or any bank'],
+noacc:['هذا المكتب غير مسجل، اختر من قائمة المكاتب.','Bureau non inscrit, choisissez dans la liste.','Office not registered, pick one from the list.'],
+err:['لم تنجح العملية:','Échec :','Something went wrong:'],nouser:['لا يوجد حساب بهذا الرقم، أنشئ حساباً.','Aucun compte, inscrivez-vous.','No account yet, sign up.'],notoffice:['هذا الحساب ليس حساب مكتب معتمد.','Ce compte n’est pas un bureau agréé.','This is not an approved office account.']});
+Object.assign(L,{oname:['اسم مكتب البريد','Nom du bureau de poste','Post office name'],osign:['إنشاء حساب للمكتب','Créer le compte du bureau','Create office account'],pending:['تم إرسال طلبك، الحساب في انتظار موافقة إدارة المنصة.','Compte en attente d’approbation.','Your account is waiting for approval.'],taken:['يوجد مكتب مسجل بهذا الاسم.','Ce nom est déjà inscrit.','An office with this name already exists.']});
 const SV=[['سحب أموال','Retrait','Withdrawal'],['إيداع أموال','Versement','Deposit'],['البطاقة الذهبية','Carte Edahabia','Edahabia card'],['استلام طرد','Retrait de colis','Parcel pickup']];
 const $=i=>document.getElementById(i),t=k=>L[k][l];
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const key=v=>v.trim().toLowerCase().replace(/\s+/g,' ').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');
-const DEMO='بريد الجزائر الوسطى';
-let l=0,side='',me='',msg='',db={acc:{[key(DEMO)]:{name:DEMO,pass:'1234'}},tk:[['أمين','تجريبي'],['سارة','مثال'],['ياسين','وهمي']].map((n,i)=>({id:'d'+i,k:key(DEMO),office:DEMO,first:n[0],last:n[1],svc:SV[i][0],phone:'050000000'+i,no:i+1}))};
-try{db=JSON.parse(localStorage.getItem('nobtek3'))||db}catch(e){}
-const save=()=>{try{localStorage.setItem('nobtek3',JSON.stringify(db))}catch(e){}};
-const of=k=>db.tk.filter(x=>x.k==k).sort((a,b)=>a.no-b.no),waiting=k=>of(k).filter(x=>!x.called&&!later(x));
-const today=()=>new Date().toLocaleDateString('en-CA'),later=x=>x.date>today();
-const cash=k=>t(db.cash?.[k]||'unk');
-const map=q=>`<a style="color:inherit" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}">📍 ${t('map')}</a>`;
-const officeList=()=>`<div class="card"><strong>${t('offs')}</strong><p><a class="go" style="display:block;text-align:center;border-radius:12px;padding:12px;text-decoration:none;font-weight:600" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('مكتب بريد بالقرب مني')}">🧭 ${t('near')}</a></p><p><small>${t('legend')}</small></p>${Object.entries(db.acc).map(([k,a])=>{const n=waiting(k).length;return `<hr><div class="row"><strong>${esc(a.name)}</strong><button data-pick="${esc(a.name)}">${t('pickit')}</button></div>${t(n<4?'low':n<9?'mid':'high')} (${n})<br>${t('money')}: ${cash(k)}<br>${map(a.name)}`}).join('')}</div>`;
-const extra=x=>{const n=waiting(x.k).filter(y=>y.no<x.no).length;return `${x.date?`<p>${t('appt')}: <bdi>${esc(x.date)} ${esc(x.time)}</bdi></p>`:''}${!x.called&&!later(x)&&n<=3?`<p><strong>${t('soon')}</strong></p>`:''}<p>${t('money')}: ${cash(x.k)}<br>${map(x.office)}</p><div data-qr="${x.id}" style="display:inline-block;background:#fff;padding:10px;line-height:0"></div><p>${t('code')}: <bdi>${x.id.slice(-6)}</bdi></p>`};
+const key=v=>String(v).trim().toLowerCase().replace(/\s+/g,' ').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Algiers'});
+let l=0,side='',msg='',detail='',tab='book',reg=true,view='wait',dtab='book',win=1,full=false,sure=false,shown='',otp=null,draft=null,verifier=null,idle=Date.now();
+let oreg=false,uid='',profile=null,offices={},queue=[],tickets=[],cp=[],subs=[];
+const isOffice=()=>offices[uid]?.approved===true;
+const approved=()=>Object.entries(offices).filter(([k,o])=>o.approved===true);
+const later=x=>x.day>today();
+const waiting=(o,day=today())=>queue.filter(x=>x.officeId==o&&x.day==day&&!x.called).sort((a,b)=>a.no-b.no);
+const officeId=name=>approved().find(([k,o])=>key(o.name)==key(name))?.[0];
 const field=(id,type='text',list='')=>`<label>${t(id)}<input id="${id}" type="${type}" maxlength="60" required ${list?`list="${list}"`:''}></label>`;
 const list=(id,a)=>`<datalist id="${id}">${a.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
-const offices=()=>list('offices',[...new Set([...Object.values(db.acc).map(a=>a.name),'بريد وهران المركزي','بريد قسنطينة'])]);
-const ticketInfo=x=>{const n=waiting(x.k).filter(y=>y.no<x.no).length,at=new Date(Date.now()+n*3e5).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});return `${t('turn')}: ${n+1}<br>${t('time')}: <bdi>${at}</bdi><progress style="width:100%;accent-color:#ffc929" max="${n+1}" value="1"></progress><br>`};
+const officesList=()=>list('offices',approved().map(([k,o])=>o.name));
+const cash=o=>t(offices[o]?.cash||'unk');
+const map=q=>`<a style="color:inherit" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}">📍 ${t('map')}</a>`;
+const near=()=>`<p><a class="go" style="display:block;text-align:center;border-radius:12px;padding:12px;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('مكتب بريد بالقرب مني')}">🧭 ${t('near')}</a></p><p><small>${t('legend')}</small></p>`;
+const officeCards=()=>`<div class="card"><strong>${t('offs')}</strong>${near()}${approved().map(([k,o])=>{const n=waiting(k).length;return `<hr><div class="row"><strong>${esc(o.name)}</strong><button data-pick="${esc(o.name)}">${t('pickit')}</button></div>${t(n<4?'low':n<9?'mid':'high')} (${n})<br>${t('money')}: ${cash(k)}<br>${map(o.name)}`}).join('')}</div>`;
 const status=c=>`<p>${t('s'+(c.st||0))}</p>${c.reply?`<p><strong>${t('reply')}:</strong> ${esc(c.reply)}</p>`:''}`;
-const complaint=c=>`<div class="card"><strong>${t('from')}: ${esc(c.from)}</strong><br>${t('to')}: ${esc(c.to)}<br><small>${esc(c.date)}</small><p>${esc(c.text)}</p>${status(c)}</div>`;
-const deskCp=c=>{const i=db.cp.indexOf(c);return complaint(c).slice(0,-6)+`<textarea id="r${i}" rows="2" maxlength="500" aria-label="${t('reply')}" style="display:block;width:100%"></textarea><button class="go" data-reply="${i}">${t('answer')}</button><div class="row">${[1,2].map(n=>`<button data-st="${n}" data-i="${i}">${t('s'+n)}</button>`).join('')}</div></div>`};
-const statsView=a=>{const real=a.filter(x=>x.id[0]=='t'),done=real.filter(x=>x.called&&!x.date),h={};real.forEach(x=>{const k=new Date(+x.id.slice(1)).getHours();h[k]=(h[k]||0)+1});const e=Object.entries(h),top=[...e].sort((p,q)=>q[1]-p[1])[0];
-return `<div class="card">${t('avg')}: <strong>${done.length?Math.round(done.reduce((n,x)=>n+x.called-x.id.slice(1),0)/done.length/6e4):'-'}</strong><br>${t('peak')}: <strong><bdi>${top?top[0]+':00':'-'}</bdi></strong></div><div class="card"><strong>${t('hours')}</strong>${e.map(([k,n])=>`<div><bdi>${k}:00</bdi> (${n})<progress max="${top[1]}" value="${n}" style="width:100%;accent-color:#ffc929"></progress></div>`).join('')}</div>`};
-const screenView=a=>{const c=a.filter(x=>x.called).sort((p,q)=>q.called-p.called);return `<div class="card ticket">${t('now')}<b style="font-size:8rem">${c[0]?c[0].no:'-'}</b>${c[0]?`${t('win')} ${c[0].win||1}`:''}</div><div class="card"><strong>${t('recent')}</strong>${c.slice(1,5).map(x=>`<div class="row"><b>${x.no}</b><span>${t('win')} ${x.win||1}</span></div>`).join('')}</div>`};
-let full=false,tab='book',reg=true,view='wait',dtab='book',win=1,pend=null,sure=false,fails=0,lock=0,shown='',idle=Date.now();
-const hash=async v=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nobtek:'+v)))].map(n=>n.toString(16).padStart(2,'0')).join('');
+const complaint=c=>`<div class="card"><strong>${t('from')}: ${esc(c.from)}</strong><br>${t('to')}: ${esc(c.to)}<br><small>${new Date(c.at).toLocaleString('fr-FR')}</small><p>${esc(c.text)}</p>${status(c)}</div>`;
+const deskCp=c=>complaint(c).slice(0,-6)+`<textarea id="r${c.id}" rows="2" maxlength="500" aria-label="${t('reply')}" style="display:block;width:100%"></textarea><button class="go" data-reply="${c.id}">${t('answer')}</button><div class="row">${[1,2].map(n=>`<button data-st="${n}" data-i="${c.id}">${t('s'+n)}</button>`).join('')}</div></div>`;
+const screenView=o=>{const c=queue.filter(x=>x.officeId==o&&x.day==today()&&x.called).sort((a,b)=>b.called-a.called);return `<div class="card ticket">${t('now')}<b style="font-size:8rem">${c[0]?+c[0].no:'-'}</b>${c[0]?`${t('win')} ${+c[0].win}`:''}</div><div class="card"><strong>${t('recent')}</strong>${c.slice(1,5).map(x=>`<div class="row"><b>${+x.no}</b><span>${t('win')} ${+x.win}</span></div>`).join('')}</div>`};
+const statsView=()=>{const h={},done=tickets.filter(x=>x.called&&!x.date);tickets.forEach(x=>{const k=new Date(x.at).getHours();h[k]=(h[k]||0)+1});const e=Object.entries(h),top=[...e].sort((a,b)=>b[1]-a[1])[0];return `<div class="card">${t('avg')}: <strong>${done.length?Math.round(done.reduce((n,x)=>n+x.called-x.at,0)/done.length/6e4):'-'}</strong><br>${t('peak')}: <strong><bdi>${top?top[0]+':00':'-'}</bdi></strong></div><div class="card"><strong>${t('hours')}</strong>${e.map(([k,n])=>`<div><bdi>${k}:00</bdi> (${n})<progress max="${top[1]}" value="${n}" style="width:100%;accent-color:#ffc929"></progress></div>`).join('')}</div>`};
+function ticketCard(x){const q=queue.find(y=>y.id==x.id)||{},n=waiting(x.officeId,x.day).filter(y=>y.no<x.no).length;
+const at=new Date(Date.now()+n*3e5).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+return `<article class="card ticket">${esc(x.office)}<b>${+x.no}</b>${esc(x.svc)}<hr>${q.called?`${t('called')}<br><strong>${t('win')} ${+q.win}</strong>`:later(x)?t('later'):x.day<today()?'—':`${t('turn')}: ${n+1}<br>${t('time')}: <bdi>${at}</bdi><br>${t('ahead')}: ${n}${n<=3?`<p><strong>${t('soon')}</strong></p>`:''}`}${x.date?`<p>${t('appt')}: <bdi>${esc(x.date)} ${esc(x.time)}</bdi></p>`:''}<p>${t('money')}: ${cash(x.officeId)}<br>${map(x.office)}</p><div data-qr="${x.id}" style="display:inline-block;background:#fff;padding:10px;line-height:0"></div><p>${t('code')}: <bdi>${x.id.slice(-6)}</bdi></p><p><button data-a="cancel" data-id="${x.id}">${t('cancel')}</button></p></article>`}
 const icon=k=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto 4px"><path d="${{book:'M5 4h14v17H5zM8 2v4M16 2v4M12 10v6M9 13h6',mine:'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10',cp:'M4 4h16v13H9l-5 4zM12 8v3M12 14h.01',screen:'M3 4h18v13H3zM8 21h8M12 17v4',stats:'M4 20V10M12 20V4M20 20v-7'}[k]}"/></svg>`;
+function customer(){
+if(otp)return `<div class="card" id="f"><p>${t('sms')}</p>${field('otp','tel')}<button class="go" data-a="otp">${t('confirm')}</button></div>`;
+if(!profile)return `<div class="card" id="f"><strong>${t(reg?'signup':'login')}</strong>${reg?field('first')+field('last')+field('birth','date'):''}${field('phone','tel')}${reg?`<label><input type="checkbox" required> ${t('agree')}</label><details><summary>${t('privacy')}</summary><p>${t('policy')}</p></details>`:''}<button class="go" data-a="send-code">${t(reg?'signup':'login')}</button><p><button data-a="reg">${t(reg?'login':'signup')}</button></p></div>`;
+const u=profile,mine=cp.filter(c=>c.uid==uid);
+let h=`<nav class="tabs">${['book','mine','cp'].map(k=>`<button data-tab="${k}" aria-pressed="${tab==k}">${icon(k)}${t(k)}${k=='cp'&&mine.some(c=>c.reply)?' 🔔':''}</button>`).join('')}</nav><div class="card row"><strong>${esc(u.first)} ${esc(u.last)}</strong><button data-a="out">${t('out')}</button></div>`;
+if(tab=='book')h+=`<div class="card" id="f">${field('office','text','offices')}${field('svc','text','services')}${officesList()}${list('services',SV.map(v=>v[l]))}<label>${t('date')}<input id="date" type="date" min="${today()}" style="display:block;width:100%"></label><label>${t('hour')}<input id="time" type="time" min="08:00" max="16:00" style="display:block;width:100%"></label><button class="go" data-a="take">${t('take')}</button></div>`+officeCards()+`<div class="card"><details><summary>${t('privacy')}</summary><p>${t('policy')}</p><p>${esc(u.first)} ${esc(u.last)}<br><bdi>${esc(u.birth)}</bdi><br><bdi>${esc(u.phone)}</bdi></p><button data-a="del">${t(sure?'sure':'del')}</button></details></div>`;
+if(tab=='mine')h+=[...tickets].filter(x=>x.uid==uid).sort((a,b)=>b.at-a.at).map(ticketCard).join('')||`<p class="card">${t('empty')}</p>`;
+if(tab=='cp')h+=`<div class="card">${field('office','text','offices').replace('id="office"','id="cof"')}${officesList()}<label>${t('ctext')}<textarea id="ctext" rows="4" maxlength="500" style="display:block;width:100%"></textarea></label><button class="go" data-a="send">${t('send')}</button></div>`+mine.sort((a,b)=>b.at-a.at).map(complaint).join('');
+return h}
+function desk(){
+const all=queue.filter(x=>x.officeId==uid&&x.day==today()),w=waiting(uid),done=all.filter(x=>x.called);
+const rows=tickets.filter(x=>x.officeId==uid&&x.day>=today()).sort((a,b)=>a.day.localeCompare(b.day)||a.no-b.no);
+let h=`<nav class="tabs">${['book','screen','stats','cp'].map(k=>`<button data-dtab="${k}" aria-pressed="${dtab==k}">${icon(k)}${t(k)}</button>`).join('')}</nav><div class="card row"><strong>${esc(offices[uid].name)}</strong><button data-a="out">${t('out')}</button></div>`;
+if(dtab=='screen')return h+`<p><button class="go" data-a="full">${t('full')}</button></p><p><a style="color:inherit" href="#screen" target="_blank">${t('second')}</a></p>`+screenView(uid);
+if(dtab=='stats')return h+statsView();
+if(dtab=='cp')return h+(cp.filter(c=>c.officeId==uid).sort((a,b)=>b.at-a.at).map(deskCp).join('')||`<p class="card">${t('nocp')}</p>`);
+h+=`<div class="card">${t('money')}: ${cash(uid)}<div class="row">${['yes','no','unk'].map(v=>`<button data-cash="${v}">${t(v)}</button>`).join('')}</div></div><div class="card">${t('win')}: ${win}<div class="row">${[1,2,3,4].map(n=>`<button data-win="${n}" style="${n==win?'background:#ffc929;color:#0a1a42':''}">${n}</button>`).join('')}</div></div>`;
+h+=`<div class="card"><div class="stats">${[['wait',w.length],['done',done.length],['total',all.length]].map(v=>`<button data-view="${v[0]}" style="padding:10px 4px;font-size:.8rem;${view==v[0]?'border:2px solid #ffc929':''}"><b>${v[1]}</b>${t(v[0])}</button>`).join('')}</div></div>`;
+const now=[...done].sort((a,b)=>b.called-a.called)[0];
+if(now)h+=`<div class="card ticket">${t('now')}<b>${+now.no}</b>${t('win')} ${+now.win}<hr>${t('rest')}: ${w.length}</div>`;
+if(w.length)h+=`<p><button class="go" data-a="next">${t('next')}</button></p>`;
+const q=x=>queue.find(y=>y.id==x.id)||{};
+const pick=rows.filter(x=>view=='all'||x.day==today()&&(view=='done'?q(x).called:!q(x).called));
+return h+`<p><strong>${t(view=='all'?'total':view)} (${pick.length})</strong></p>`+(pick.map(x=>`<div class="card"><div class="row"><strong>${+x.no} | ${esc(x.first)} ${esc(x.last)}</strong><small>${t(q(x).called?'isdone':'wait')}</small></div>${esc(x.svc)}<br><bdi>${esc(shown==x.id?x.phone:String(x.phone).replace(/^(.{4}).*(..)$/,'$1••••••$2'))}</bdi> <button data-show="${x.id}">${t('show')}</button><br><bdi>${esc(x.birth)}</bdi>${x.date?`<br>${t('appt')}: <bdi>${esc(x.date)} ${esc(x.time)}</bdi>`:''}<br>${t('code')}: <bdi>${x.id.slice(-6)}</bdi><p><button data-a="cancel" data-id="${x.id}">${t('remove')}</button></p></div>`).join('')||`<p class="card">${t('nobody')}</p>`)}
 function draw(){
-const keep={};document.querySelectorAll('#app input,#app textarea').forEach(e=>keep[e.id]=e.value);
+const keep={},focus=document.activeElement?.id;document.querySelectorAll('#app input,#app textarea').forEach(e=>{if(e.type!='checkbox')keep[e.id]=e.value});
 document.documentElement.lang=['ar','fr','en'][l];document.documentElement.dir=l?'ltr':'rtl';$('title').textContent=t('title');
 document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l==l));
 let h=side?`<p><button data-a="home">${t('home')}</button></p>`:'';
-if(msg)h+=`<p class="card">${t(msg)}</p>`;
+if(msg)h+=`<p class="card">${t(msg)} <bdi>${esc(detail)}</bdi></p>`;
 if(!side)h+=['cust','pro'].map(k=>`<button class="door" data-a="${k}"><b>${t(k)}</b><span>${t(k+'D')}</span></button>`).join('');
-if(side=='cust'){const u=db.users?.[db.cur];
-if(!u&&pend){h+=`<div class="card" id="f"><p>${t('sms')} <bdi><strong>${pend.code}</strong></bdi></p>${field('otp','tel')}<button class="go" data-a="otp">${t('confirm')}</button></div>`}
-else if(!u){h+=`<div class="card" id="f"><strong>${t(reg?'signup':'login')}</strong>${reg?field('first')+field('last')+field('birth','date'):''}${field('phone','tel')}${field('pass','password')}${reg?`<label><input type="checkbox" required> ${t('agree')}</label><details><summary>${t('privacy')}</summary><p>${t('policy')}</p></details>`:''}<button class="go" data-a="${reg?'signup':'signin'}">${t(reg?'signup':'login')}</button><p><button data-a="reg">${t(reg?'login':'signup')}</button></p></div>`}
-else{h+=`<nav class="tabs">${['book','mine','cp'].map(k=>`<button data-tab="${k}" aria-pressed="${tab==k}">${icon(k)}${t(k)}${k=='cp'&&(db.cp||[]).some(c=>c.uid==db.cur&&c.reply)?' 🔔':''}</button>`).join('')}</nav><div class="card row"><strong>${esc(u.first)} ${esc(u.last)}</strong><button data-a="out">${t('out')}</button></div>`;
-if(tab=='book')h+=`<div class="card" id="f">${field('office','text','offices')}${field('svc','text','services')}${offices()}${list('services',SV.map(v=>v[l]))}<label>${t('date')}<input id="date" type="date" min="${today()}" style="display:block;width:100%"></label><label>${t('hour')}<input id="time" type="time" min="08:00" max="16:00" style="display:block;width:100%"></label><button class="go" data-a="take">${t('take')}</button></div>`+officeList();
-if(tab=='book')h+=`<div class="card"><details><summary>${t('privacy')}</summary><p>${t('policy')}</p><p>${esc(u.first)} ${esc(u.last)}<br><bdi>${esc(u.birth)}</bdi><br><bdi>${esc(u.phone)}</bdi></p><button data-a="del">${t(sure?'sure':'del')}</button></details></div>`;
-if(tab=='mine')h+=db.tk.filter(x=>x.uid==db.cur).reverse().map(x=>`<article class="card ticket">${esc(x.office)}<b>${x.no}</b>${esc(x.svc)}<hr>${x.called?`${t('called')}<br><strong>${t('win')} ${x.win||1}</strong>`:later(x)?t('later'):`${ticketInfo(x)}${t('ahead')}: ${waiting(x.k).filter(y=>y.no<x.no).length}${db.acc[x.k]?'':`<br>${t('noacc')}`}`}${extra(x)}<p><button data-a="cancel" data-id="${x.id}">${t('cancel')}</button></p></article>`).join('')||`<p class="card">${t('empty')}</p>`;
-if(tab=='cp')h+=`<div class="card">${field('office','text','offices').replace('id="office"','id="cof"')}${offices()}<label>${t('ctext')}<textarea id="ctext" rows="4" maxlength="500" style="display:block;width:100%"></textarea></label><button class="go" data-a="send">${t('send')}</button></div>`+(db.cp||[]).filter(c=>c.uid==db.cur).reverse().map(complaint).join('')}}
-if(side=='pro')h+=`<div class="card" id="f">${field('office','text','offices')}${field('pass','password')}${offices()}<button class="go" data-a="login">${t('login')}</button><button class="go alt" style="color:var(--ink)" data-a="create">${t('create')}</button></div>`;
-if(side=='desk'){const a=of(me),w=waiting(me),now=a.filter(x=>x.called).sort((x,y)=>y.called-x.called)[0];
-h+=`<nav class="tabs">${['book','screen','stats','cp'].map(k=>`<button data-dtab="${k}" aria-pressed="${dtab==k}">${icon(k)}${t(k)}</button>`).join('')}</nav>`;
-if(dtab=='book'){
-h+=`<div class="card">${t('win')}: ${win}<div class="row">${[1,2,3,4].map(n=>`<button data-win="${n}" aria-pressed="${n==win}" style="${n==win?'background:#ffc929;color:#0a1a42':''}">${n}</button>`).join('')}</div></div>`;
-h+=`<div class="card">${t('money')}: ${cash(me)}<div class="row">${['yes','no','unk'].map(v=>`<button data-cash="${v}">${t(v)}</button>`).join('')}</div></div>`;
-h+=`<div class="card"><strong>${esc(db.acc[me].name)}</strong><div class="stats">${[['wait',w.length],['done',a.length-w.length],['total',a.length]].map(v=>`<button data-view="${v[0]}" aria-pressed="${view==v[0]}" style="padding:10px 4px;font-size:.8rem;${view==v[0]?'border:2px solid #ffc929':''}"><b>${v[1]}</b>${t(v[0])}</button>`).join('')}</div></div>`;
-if(now)h+=`<div class="card ticket">${t('now')}<b>${now.no}</b>${esc(now.first)} ${esc(now.last)}<hr>${t('rest')}: ${w.length}</div>`;
-const pick=view=='wait'?w:view=='done'?a.filter(x=>x.called):a;
-h+=(w.length?`<p><button class="go" data-a="next">${t('next')}</button></p>`:'')+`<p><strong>${t(view)} (${pick.length})</strong></p>`+(pick.map(x=>`<div class="card"><div class="row"><strong>${x.no} | ${esc(x.first)} ${esc(x.last)}</strong><small>${t(x.called?'isdone':'wait')}</small></div>${esc(x.svc)}<br><bdi>${esc(shown==x.id?x.phone:String(x.phone).replace(/^(..).*(..)$/,'$1••••••$2'))}</bdi> <button data-show="${x.id}">${t('show')}</button><br><bdi>${esc(x.birth)}</bdi><br>${x.date?`${t('appt')}: <bdi>${esc(x.date)} ${esc(x.time)}</bdi><br>`:''}${t('code')}: <bdi>${x.id.slice(-6)}</bdi><p><button data-a="cancel" data-id="${x.id}">${t('remove')}</button></p></div>`).join('')||`<p class="card">${t('nobody')}</p>`);
-}else if(dtab=='screen')h+=`<p><button class="go" data-a="full">${t('full')}</button></p><p><a style="color:inherit" href="#screen" target="_blank">${t('second')}</a></p>`+screenView(of(me));
-else if(dtab=='stats')h+=statsView(of(me));
-else h+=(db.cp||[]).filter(c=>c.k==me).reverse().map(deskCp).join('')||`<p class="card">${t('nocp')}</p>`}
-const tv=location.hash=='#screen'&&db.acc[db.screen]?db.screen:full&&side=='desk'?me:'';
-document.body.style.overflow=tv?'hidden':'';
-if(tv)h+=`<div style="position:fixed;inset:0;z-index:20;overflow:auto;background:var(--bg);padding:24px;font-size:2rem;text-align:center"><strong>${esc(db.acc[tv].name)}</strong>${screenView(of(tv))}${full?`<button data-a="unfull">${t('close')}</button>`:''}</div>`;
+if(side=='cust')h+=customer();
+if(side=='pro')h+=isOffice()?desk():offices[uid]?`<div class="card"><strong>${esc(offices[uid].name)}</strong><p>${t('pending')}</p><button data-a="out">${t('out')}</button></div>`:`<div class="card" id="f">${oreg?field('oname'):''}${field('email','email')}${field('pass','password')}<button class="go" data-a="login">${t(oreg?'osign':'login')}</button><p><button data-a="oreg">${t(oreg?'login':'osign')}</button></p></div>`;
+const tv=(location.hash=='#screen'||full)&&isOffice();
+if(tv)h+=`<div style="position:fixed;inset:0;z-index:20;overflow:auto;background:var(--bg);padding:24px;font-size:2rem;text-align:center"><strong>${esc(offices[uid].name)}</strong>${screenView(uid)}${full?`<button data-a="unfull">${t('close')}</button>`:''}</div>`;
 $('app').innerHTML=h+`<p><small>${t('note')}</small></p>`;
 for(const k in keep)if($(k))$(k).value=keep[k];
+if(focus&&$(focus))$(focus).focus();
 if(window.QRCode)document.querySelectorAll('[data-qr]').forEach(e=>new QRCode(e,{text:'DAWRI:'+e.dataset.qr,width:120,height:120}));
 }
-const valid=()=>[...document.querySelectorAll('#f input')].every(e=>{e.value=e.value.trim();return e.reportValidity()});
-setInterval(()=>{if(!full&&side=='desk'&&Date.now()-idle>3e5){side='';me='';draw()}},15000);
+const fail=e=>{msg='err';detail=e.code||e.message;draw()};
+const rows=s=>s.docs.map(d=>({...d.data(),id:d.id}));
+const watch=(q,f)=>subs.push(onSnapshot(q,s=>{f(rows(s));draw()},fail));
+onSnapshot(collection(fs,'offices'),s=>{offices=Object.fromEntries(rows(s).map(o=>[o.id,o]));listen();draw()},fail);
+let listened='';
+function listen(){
+const who=uid+(isOffice()?'o':'c');if(who==listened)return;listened=who;
+subs.forEach(f=>f());subs=[];queue=[];tickets=[];cp=[];profile=null;
+if(!uid)return;
+const mine=c=>query(collection(fs,c),where(isOffice()?'officeId':'uid','==',uid));
+watch(query(collection(fs,'queue'),where('day','>=',today())),a=>queue=a);
+watch(mine('tickets'),a=>tickets=a);
+watch(mine('complaints'),a=>cp=a);
+if(!isOffice())subs.push(onSnapshot(doc(fs,'users',uid),s=>{profile=s.data()||null;draw()},fail));
+}
+onAuthStateChanged(auth,u=>{uid=u?.uid||'';listen();draw()});
+const valid=()=>[...document.querySelectorAll('#f input')].every(e=>{if(e.type!='password')e.value=e.value.trim();return e.reportValidity()});
+const ref=(c,id)=>doc(fs,c,id);
+const drop=async x=>{await deleteDoc(ref('queue',x.id));if(x.date)await deleteDoc(ref('slots',`${x.officeId}_${x.date}_${x.time}`));await deleteDoc(ref('tickets',x.id))};
+async function take(){
+const o=officeId($('office').value);if(!o){msg='noacc';return}
+const svc=$('svc').value,date=$('date').value,time=$('time').value;
+if((date||time)&&(!date||!time||date<today()||time<'08:00'||time>'16:00')){msg='slot';return}
+const day=date||today(),id=crypto.randomUUID(),counter=ref('counters',o+'_'+day),slot=date?ref('slots',`${o}_${date}_${time}`):null;
+await runTransaction(fs,async tx=>{
+const c=await tx.get(counter);if(slot&&(await tx.get(slot)).exists())throw{code:t('slot')};
+const no=(c.data()?.n||0)+1,base={uid,officeId:o,day,no,called:0,win:0};
+tx.set(counter,{n:no});if(slot)tx.set(slot,{uid,officeId:o});
+tx.set(ref('queue',id),base);
+tx.set(ref('tickets',id),{...base,office:offices[o].name,svc,date,time,at:Date.now(),first:profile.first,last:profile.last,birth:profile.birth,phone:profile.phone});
+});
+$('office').value=$('svc').value='';tab='mine'}
+async function sendCode(){
+const raw=$('phone').value.replace(/\s/g,'');if(!/^0[567]\d{8}$/.test(raw)){msg='badphone';return}
+draft=reg?{first:$('first').value,last:$('last').value,birth:$('birth').value,consent:new Date().toISOString()}:null;
+auth.languageCode=['ar','fr','en'][l];
+verifier??=new RecaptchaVerifier(auth,'rc',{size:'invisible'});
+try{otp=await signInWithPhoneNumber(auth,'+213'+raw.slice(1),verifier)}catch(e){verifier.clear();verifier=null;$('rc').innerHTML='';throw e}}
+async function confirmCode(){
+let r;try{r=await otp.confirm($('otp').value)}catch(e){msg='badotp';return}
+otp=null;tab='book';
+if(draft){await setDoc(ref('users',r.user.uid),{...draft,phone:r.user.phoneNumber});draft=null}
+else{const s=await getDocs(query(collection(fs,'queue'),where('uid','==',r.user.uid)));if(!s.size)setTimeout(()=>{if(!profile){msg='nouser';reg=true;signOut(auth);draw()}},3000)}}
+async function remove(){
+for(const x of tickets)await drop(x);
+for(const c of cp)await deleteDoc(ref('complaints',c.id));
+await deleteDoc(ref('users',uid));await deleteUser(auth.currentUser);reg=true}
 document.onclick=async e=>{
-idle=Date.now();
-const b=e.target.closest('button');if(!b)return;const {a,id}=b.dataset;msg='';
-if(b.dataset.l)l=+b.dataset.l;
-if(a=='home'){side='';me=''}
+const b=e.target.closest('button');if(!b)return;const d=b.dataset,a=d.a;idle=Date.now();msg='';detail='';
+if(d.l)l=+d.l;
+if(d.pick){$('office').value=d.pick;return}
+if(d.tab)tab=d.tab;if(d.dtab)dtab=d.dtab;if(d.view)view=d.view;if(d.win)win=+d.win;if(d.show)shown=d.show;
 if(a=='cust'||a=='pro')side=a;
-if(b.dataset.tab)tab=b.dataset.tab;
-if(b.dataset.dtab)dtab=b.dataset.dtab;
-if(b.dataset.view)view=b.dataset.view;
-if(b.dataset.win)win=+b.dataset.win;
-if(b.dataset.st)db.cp[b.dataset.i].st=+b.dataset.st;
-if(b.dataset.reply){const i=b.dataset.reply,v=$('r'+i).value.trim();if(v){db.cp[i].reply=v;db.cp[i].st=db.cp[i].st||1;$('r'+i).value=''}}
+if(a=='home'){side='';otp=null}
 if(a=='reg')reg=!reg;
-if(a=='out')db.cur='';
-if(b.dataset.show)shown=b.dataset.show;
-if(a=='del'){if(!sure){sure=true;draw();document.querySelector('[data-a=del]').closest('details').open=true;return}const p=db.cur;delete db.users[p];db.tk=db.tk.filter(x=>x.uid!=p);db.cp=(db.cp||[]).filter(c=>c.uid!=p);db.cur='';reg=true}
-sure=false;
-if(a=='signup'){if(!valid())return;const p=$('phone').value,pw=$('pass').value;db.users=db.users||{};
-if(!/^0[567]\d{8}$/.test(p))msg='badphone';else if(db.users[p])msg='used';else if(pw.length<4)msg='pass';else pend={code:String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000),user:{first:$('first').value,last:$('last').value,birth:$('birth').value,phone:p,pass:await hash(pw),consent:new Date().toISOString()}}}
-if(a=='otp'){if(!valid())return;if(pend&&$('otp').value==pend.code){db.users[pend.user.phone]=pend.user;db.cur=pend.user.phone;pend=null;tab='book'}else msg='badotp'}
-if(a=='signin'){if(!valid())return;const p=$('phone').value,pw=$('pass').value,u=db.users?.[p],x=await hash(pw);if(Date.now()<lock)msg='locked';else if(u&&(u.pass==x||u.pass==pw)){u.pass=x;db.cur=p;tab='book';fails=0}else{msg='wrong';if(++fails>=3){lock=Date.now()+6e4;fails=0}}}
-if(a=='home')pend=null;
-if(b.dataset.pick){$('office').value=b.dataset.pick;return}
-if(b.dataset.cash)(db.cash=db.cash||{})[me]=b.dataset.cash;
-if(a=='take'){if(!valid())return;const date=$('date').value,time=$('time').value;if((date||time)&&(!date||!time||date<today()||time<'08:00'||time>'16:00'||db.tk.some(y=>y.k==key($('office').value)&&y.date==date&&y.time==time))){msg='slot';draw();return}const u=db.users[db.cur],office=$('office').value,k=key(office);db.tk.push({date,time,id:'t'+Date.now(),k,office,svc:$('svc').value,uid:db.cur,first:u.first,last:u.last,birth:u.birth,phone:u.phone,no:Math.max(0,...of(k).map(y=>y.no))+1});tab='mine';$('office').value=$('svc').value='';save();draw();return}
-if(a=='send'){const u=db.users[db.cur],o=$('cof').value.trim(),v=$('ctext').value.trim();if(o&&v){(db.cp=db.cp||[]).push({k:key(o),uid:db.cur,from:u.first+' '+u.last,to:o,text:v,date:new Date().toLocaleString('fr-FR')});$('ctext').value='';msg='sent'}else msg='fill'}
-if(a=='cancel')db.tk=db.tk.filter(x=>x.id!=id);
-if(a=='login'||a=='create'){if(!valid())return;const name=$('office').value,k=key(name),p=$('pass').value,x=await hash(p);
-if(Date.now()<lock)msg='locked';
-else if(a=='create'){if(db.acc[k])msg='exists';else if(p.length<6)msg='short';else db.acc[k]={name,pass:x}}
-if(!msg){const acc=db.acc[k];if(acc&&(acc.pass==x||acc.pass==p)){acc.pass=x;me=k;side='desk';fails=0;idle=Date.now()}else{msg='bad';if(++fails>=3){lock=Date.now()+6e4;fails=0}}}}
-if(a=='full'){full=true;db.screen=me;document.documentElement.requestFullscreen?.().catch(()=>{})}
+if(a=='oreg')oreg=!oreg;
+if(a=='full'){full=true;document.documentElement.requestFullscreen?.().catch(()=>{})}
 if(a=='unfull'){full=false;if(document.fullscreenElement)document.exitFullscreen()}
-if(b.dataset.dtab=='screen')db.screen=me;
-if(a=='next'){const x=waiting(me)[0];if(x){x.called=Date.now();x.win=win;(db.last=db.last||{})[me]=x.no;
-try{const u=new SpeechSynthesisUtterance(`${t('num')} ${x.no}. ${t('win')} ${win}. ${t('rest')}: ${waiting(me).length}`);u.lang=['ar-DZ','fr-FR','en-GB'][l];speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}}}
-save();draw();
+if(['send-code','otp','login','take'].includes(a)&&!valid())return;
+b.disabled=true;
+try{
+if(a=='send-code')await sendCode();
+if(a=='otp')await confirmCode();
+if(a=='login'&&oreg){const name=$('oname').value;if($('pass').value.length<8)msg='short';else if(Object.values(offices).some(o=>key(o.name)==key(name)))msg='taken';else{const r=await createUserWithEmailAndPassword(auth,$('email').value,$('pass').value);await setDoc(ref('offices',r.user.uid),{name,approved:false});oreg=false}}
+else if(a=='login'){const r=await signInWithEmailAndPassword(auth,$('email').value,$('pass').value);if(!offices[r.user.uid]){await signOut(auth);msg='notoffice'}}
+if(a=='out')await signOut(auth);
+if(a=='take')await take();
+if(a=='cancel'){const x=tickets.find(x=>x.id==d.id);if(x)await drop(x)}
+if(a=='del'){if(!sure){sure=true;draw();document.querySelector('[data-a=del]').closest('details').open=true;return}await remove()}
+if(a=='next'){const x=waiting(uid)[0];if(x){const v={called:Date.now(),win};await updateDoc(ref('queue',x.id),v);await updateDoc(ref('tickets',x.id),v);
+try{const u=new SpeechSynthesisUtterance(`${t('num')} ${x.no}. ${t('win')} ${win}`);u.lang=['ar-DZ','fr-FR','en-GB'][l];speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}}}
+if(d.cash)await updateDoc(ref('offices',uid),{cash:d.cash});
+if(d.st)await updateDoc(ref('complaints',d.i),{st:+d.st});
+if(d.reply){const v=$('r'+d.reply).value.trim();if(v){await updateDoc(ref('complaints',d.reply),{reply:v,st:cp.find(c=>c.id==d.reply).st||1});$('r'+d.reply).value=''}}
+if(a=='send'){const o=officeId($('cof').value),v=$('ctext').value.trim();if(!o)msg='noacc';else if(!v)msg='fill';else{await setDoc(ref('complaints',crypto.randomUUID()),{uid,officeId:o,from:profile.first+' '+profile.last,to:offices[o].name,text:v,at:Date.now(),st:0});$('ctext').value='';msg='sent'}}
+if(a!='del')sure=false;
+}catch(err){msg='err';detail=err.code||err.message}
+b.disabled=false;draw();
 };
 addEventListener('hashchange',draw);
-addEventListener('storage',e=>{if(e.key=='nobtek3'&&e.newValue){db=JSON.parse(e.newValue);draw()}});
-setInterval(()=>{if(side=='cust'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))draw()},30000);
+setInterval(()=>{if(!full&&location.hash!='#screen'&&isOffice()&&Date.now()-idle>18e5)signOut(auth)},60000);
+setInterval(draw,30000);
 draw();
 </script>
 </body>
