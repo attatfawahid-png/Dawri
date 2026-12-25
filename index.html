@@ -22,16 +22,8 @@
 }
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{
-  margin:0;
-  background:radial-gradient(900px 450px at 85% -10%,#7c3aed22,transparent),
-             radial-gradient(800px 400px at 0% 0%,#4f46e522,transparent),var(--bg);
-  color:var(--ink);font:400 16px/1.7 Alexandria,Tahoma,sans-serif;min-height:100vh;
-}
-header{
-  position:relative;background:linear-gradient(135deg,#0b1a4a 0%,#312e81 50%,#6d28d9 100%);
-  color:#fff;padding:16px 16px 26px;border-radius:0 0 26px 26px;box-shadow:var(--shadow);overflow:hidden;
-}
+body{margin:0;background:radial-gradient(900px 450px at 85% -10%,#7c3aed22,transparent),radial-gradient(800px 400px at 0% 0%,#4f46e522,transparent),var(--bg);color:var(--ink);font:400 16px/1.7 Alexandria,Tahoma,sans-serif;min-height:100vh}
+header{position:relative;background:linear-gradient(135deg,#0b1a4a 0%,#312e81 50%,#6d28d9 100%);color:#fff;padding:16px 16px 26px;border-radius:0 0 26px 26px;box-shadow:var(--shadow);overflow:hidden}
 .top{max-width:780px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .top strong{font-size:1.35rem;font-weight:800;color:var(--sun);display:flex;align-items:center;gap:8px}
 .top button{background:#ffffff16;border:1px solid #ffffff2b;color:#fff;padding:6px 11px;border-radius:99px;font-size:.78rem;font-weight:600;cursor:pointer}
@@ -75,6 +67,14 @@ input,select,textarea,.go{display:block;width:100%;margin-top:6px}
 .wait-card{background:linear-gradient(135deg,#fff7d6,#ffeaa7);color:#5b4700;border:1px solid #f5d76e;text-align:center;padding:26px;border-radius:22px;margin-top:14px}
 .screen-box{background:linear-gradient(160deg,#0b1a4a,#312e81 60%,#4c1d95);color:#fff;text-align:center;border-radius:22px;padding:26px;margin-top:14px;border-top:8px solid var(--sun)}
 .screen-box .no{font-size:7rem;font-weight:800;color:var(--sun);line-height:1;display:block;margin:8px 0}
+/* شاشة العرض الكبيرة */
+#bigscreen{position:fixed;inset:0;z-index:50;background:linear-gradient(160deg,#0b1a4a,#312e81 60%,#4c1d95);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;overflow:auto}
+#bigscreen .bigno{font-size:min(34vw,26rem);font-weight:800;color:var(--sun);line-height:1;margin:10px 0;text-shadow:0 10px 40px #ffc92966}
+#bigscreen .bigwin{font-size:min(6vw,3rem);font-weight:800}
+#bigscreen .bigttl{font-size:min(3.4vw,1.6rem);opacity:.9;letter-spacing:.5px}
+#bigscreen .recent{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin-top:20px;font-size:min(2.6vw,1.3rem)}
+#bigscreen .recent b{color:var(--sun)}
+#bigscreen .exitscreen{position:absolute;top:16px;left:16px;background:#ffffff22;border:1px solid #ffffff44;color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;cursor:pointer}
 .fade{animation:fade .3s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(max-width:480px){
@@ -210,7 +210,7 @@ const key=v=>String(v).trim().toLowerCase().replace(/\s+/g,' ').replace(/[أإآ
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Algiers'});
 const tomorrow=()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toLocaleDateString('en-CA',{timeZone:'Africa/Algiers'})};
 
-let l=0,area='home',msg='',detail='',tab='book',reg=true,view='wait',dtab='book',win=1,full=false,sure=false,shown='',idle=Date.now();
+let l=0,area='home',msg='',detail='',tab='book',reg=true,view='wait',dtab='book',win=1,big=false,sure=false,shown='',idle=Date.now();
 let oreg=false,uid='',profile=null,offices={},queue=[],tickets=[],cp=[],subs=[];
 let isAdmin=false,adminTab='pend',delId='',admMsg='',admKeyInput='',usersList=[],adminKey='Dawri2025@Admin';
 
@@ -229,11 +229,7 @@ const officeCards=()=>{const a=allOffices();if(!a.length)return `<div class="car
 const status=c=>`<p>${t('s'+(c.st||0))}</p>${c.reply?`<p><strong>${t('reply')}:</strong> ${esc(c.reply)}</p>`:''}`;
 const complaint=c=>`<div class="card fade"><strong>${t('from')}: ${esc(c.from)}</strong><br>${t('to')}: ${esc(c.to)}<br><small>${new Date(c.at).toLocaleString('fr-FR')}</small><p>${esc(c.text)}</p>${status(c)}</div>`;
 const deskCp=c=>complaint(c).slice(0,-6)+`<textarea id="r${c.id}" rows="2" maxlength="500" aria-label="${t('reply')}" style="display:block;width:100%"></textarea><button class="go" data-reply="${c.id}">${t('answer')}</button><div class="row">${[1,2].map(n=>`<button class="btn-mini" data-st="${n}" data-i="${c.id}">${t('s'+n)}</button>`).join('')}</div></div>`;
-const screenView=o=>{
-  const c=queue.filter(x=>x.officeId==o&&x.day==today()&&x.called).sort((a,b)=>b.called-a.called);
-  return `<div class="screen-box">${t('now')}<span class="no">${c[0]?+c[0].no:'-'}</span>${c[0]?`${t('win')} ${+c[0].win}`:''}</div>
-  <div class="card"><strong>${t('recent')}</strong>${c.slice(1,6).map(x=>`<div class="row"><b>${+x.no}</b><span>${t('win')} ${+x.win}</span></div>`).join('')||`<p>${t('nobody')}</p>`}</div>`;
-};
+const screenView=o=>{const c=queue.filter(x=>x.officeId==o&&x.day==today()&&x.called).sort((a,b)=>b.called-a.called);return `<div class="screen-box">${t('now')}<span class="no">${c[0]?+c[0].no:'-'}</span>${c[0]?`${t('win')} ${+c[0].win}`:''}</div><div class="card"><strong>${t('recent')}</strong>${c.slice(1,6).map(x=>`<div class="row"><b>${+x.no}</b><span>${t('win')} ${+x.win}</span></div>`).join('')||`<p>${t('nobody')}</p>`}</div>`};
 const statsView=()=>{const h={},done=tickets.filter(x=>x.called&&!x.date);tickets.forEach(x=>{const k=new Date(x.at).getHours();h[k]=(h[k]||0)+1});const e=Object.entries(h),top=[...e].sort((a,b)=>b[1]-a[1])[0];return `<div class="card">${t('avg')}: <strong>${done.length?Math.round(done.reduce((n,x)=>n+x.called-x.at,0)/done.length/6e4):'-'}</strong><br>${t('peak')}: <strong><bdi>${top?top[0]+':00':'-'}</bdi></strong></div><div class="card"><strong>${t('hours')}</strong>${e.map(([k,n])=>`<div><bdi>${k}:00</bdi> (${n})<progress max="${top[1]}" value="${n}" style="width:100%;accent-color:#7c3aed"></progress></div>`).join('')}</div>`};
 
 async function loadUsers(){
@@ -369,7 +365,7 @@ function desk(){
   const rows=tickets.filter(x=>x.officeId==uid&&x.day>=today()).sort((a,b)=>a.day.localeCompare(b.day)||a.no-b.no);
   let h=`<nav class="tabs">${['book','screen','stats','cp'].map(k=>`<button data-dtab="${k}" aria-pressed="${dtab==k}">${icon(k)}${t(k)}</button>`).join('')}</nav>
   <div class="card row"><strong>${esc(offices[uid].name)}</strong><button data-a="out">${t('out')}</button></div>`;
-  if(dtab=='screen')return h+`<p><button class="go" data-a="full">${t('full')}</button></p><p><a style="color:var(--v2)" href="#screen" target="_blank">${t('second')}</a></p>`+screenView(uid);
+  if(dtab=='screen')return h+`<p><button class="go" data-a="bigScreen">${t('full')}</button></p><p><a style="color:var(--v2)" href="#screen" target="_blank">${t('second')}</a></p>`+screenView(uid);
   if(dtab=='stats')return h+statsView();
   if(dtab=='cp')return h+(cp.filter(c=>c.officeId==uid).sort((a,b)=>b.at-a.at).map(deskCp).join('')||`<p class="card">${t('nocp')}</p>`);
   h+=`<div class="card">${t('money')}: ${cash(uid)}<div class="row">${['yes','no','unk'].map(v=>`<button class="btn-mini" data-cash="${v}">${t(v)}</button>`).join('')}</div></div>
@@ -381,6 +377,19 @@ function desk(){
   const q=x=>queue.find(y=>y.id==x.id)||{};
   const pick=rows.filter(x=>view=='all'||x.day==today()&&(view=='done'?q(x).called:!q(x).called));
   return h+`<p><strong>${t(view=='all'?'total':view)} (${pick.length})</strong></p>`+(pick.map(x=>`<div class="card"><div class="row"><strong>${+x.no} | ${esc(x.first)} ${esc(x.last)}</strong><small>${t(q(x).called?'isdone':'wait')}</small></div>${esc(x.svc)}<br><bdi>${esc(shown==x.id?x.phone:String(x.phone).replace(/^(..).*(..)$/,'$1••••••$2'))}</bdi> <button class="btn-mini" data-show="${x.id}">${t('show')}</button><br>${t('code')}: <bdi>${x.id.slice(-6)}</bdi><p><button class="btn-reject btn-mini" data-a="cancel" data-id="${x.id}">${t('remove')}</button></p></div>`).join('')||`<p class="card">${t('nobody')}</p>`);
+}
+
+/* ===== الشاشة الكبيرة ===== */
+function bigScreenHTML(o){
+  const c=queue.filter(x=>x.officeId==o&&x.day==today()&&x.called).sort((a,b)=>b.called-a.called);
+  const cur=c[0];
+  return `<div id="bigscreen">
+    <button class="exitscreen" data-a="closeBig">${t('close')}</button>
+    <div class="bigttl">${esc(offices[o].name)} · ${t('now')}</div>
+    <div class="bigno">${cur?+cur.no:'-'}</div>
+    <div class="bigwin">${cur?`${t('win')} ${+cur.win}`:''}</div>
+    <div class="recent">${c.slice(1,6).map(x=>`<span><b>${+x.no}</b> · ${t('win')} ${+x.win}</span>`).join('')}</div>
+  </div>`;
 }
 
 function readArea(){
@@ -412,8 +421,9 @@ function draw(){
       <button class="go" data-a="unlockAdmin">${t('login')}</button></details></div>`;
     else h+=adminView();
   }
-  const tv=(location.hash=='#screen'||full)&&area==='pro'&&isOffice();
-  if(tv)h+=`<div style="position:fixed;inset:0;z-index:20;overflow:auto;background:var(--bg);padding:24px;text-align:center"><strong style="font-size:1.4rem">${esc(offices[uid].name)}</strong>${screenView(uid)}${full?`<button data-a="unfull" style="margin-top:14px">${t('close')}</button>`:''}</div>`;
+  /* الشاشة الكبيرة منفصلة تماماً */
+  if(big&&area==='pro'&&isOffice())h+=bigScreenHTML(uid);
+  else if(location.hash=='#screen'&&area==='pro'&&isOffice())h+=`<div style="position:fixed;inset:0;z-index:50;background:var(--bg);padding:24px;overflow:auto"><strong>${esc(offices[uid].name)}</strong>${screenView(uid)}</div>`;
   $('app').innerHTML=h+`<p style="text-align:center"><small>${t('note')}</small></p>`;
   for(const k in keep)if($(k))$(k).value=keep[k];
   if(focus&&$(focus))$(focus).focus();
@@ -455,20 +465,12 @@ async function take(){
   const o=officeId($('office').value);if(!o){msg='noacc';return}
   const svc=$('svc').value;
   let date=$('date').value,time=$('time').value;
-  /* ساعات العمل 8-16: إن لم يحدد الزبون وقتاً نعتبر الآن */
   if(!date&&!time){
-    const now=new Date();
-    const hh=now.getHours(),mm=now.getMinutes();
-    const hm=hh*60+mm;
-    if(hm<8*60||hm>=16*60){
-      /* خارج ساعات العمل -> يوم الغد */
-      date=tomorrow();time='08:00';msg='dayShift';
-    } else {
-      date=today();time=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
-    }
-  } else {
-    if(!date||!time||time<'08:00'||time>'16:00'){msg='slot';return}
-    if(date<today()){msg='slot';return}
+    const now=new Date(),hm=now.getHours()*60+now.getMinutes();
+    if(hm<8*60||hm>=16*60){date=tomorrow();time='08:00';msg='dayShift'}
+    else{date=today();time=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`}
+  }else{
+    if(!date||!time||time<'08:00'||time>'16:00'||date<today()){msg='slot';return}
   }
   const day=date,id=crypto.randomUUID(),counter=ref('counters',o+'_'+day),slot=ref('slots',`${o}_${date}_${time}`);
   const u=profile||{first:auth.currentUser?.email?.split('@')[0]||'زبون',last:'',birth:'',phone:''};
@@ -512,6 +514,32 @@ async function remove(){
   reg=true;
 }
 
+/* ===== نداء صوتي عربي إجباري ===== */
+function speakArabic(text){
+  try{
+    if(!('speechSynthesis' in window))return;
+    const pickVoice=()=>{
+      const vs=speechSynthesis.getVoices();
+      return vs.find(v=>/^ar[-_]DZ/i.test(v.lang))
+          || vs.find(v=>/^ar[-_]SA/i.test(v.lang))
+          || vs.find(v=>/^ar/i.test(v.lang))
+          || null;
+    };
+    const say=()=>{
+      const u=new SpeechSynthesisUtterance(text);
+      const v=pickVoice();
+      if(v)u.voice=v;
+      u.lang=v?v.lang:'ar-SA';
+      u.rate=.92;u.pitch=1;
+      speechSynthesis.cancel();speechSynthesis.speak(u);
+    };
+    if(speechSynthesis.getVoices().length===0){
+      speechSynthesis.onvoiceschanged=()=>{speechSynthesis.onvoiceschanged=null;say()};
+      setTimeout(say,300);
+    }else say();
+  }catch(e){}
+}
+
 document.onclick=async e=>{
   const b=e.target.closest('button, .stat');if(!b)return;
   const d=b.dataset,a=d.a;idle=Date.now();msg='';detail='';admMsg='';
@@ -530,8 +558,8 @@ document.onclick=async e=>{
   if(a=='home'){location.hash='';area='home';msg='';draw();return}
   if(a=='reg')reg=!reg;
   if(a=='oreg')oreg=!oreg;
-  if(a=='full'){full=true;document.documentElement.requestFullscreen?.().catch(()=>{})}
-  if(a=='unfull'){full=false;if(document.fullscreenElement)document.exitFullscreen()}
+  if(a=='bigScreen'){big=true;document.documentElement.requestFullscreen?.().catch(()=>{});draw();return}
+  if(a=='closeBig'){big=false;if(document.fullscreenElement)document.exitFullscreen();draw();return}
   if(['auth','login','take'].includes(a)&&!valid())return;
   if(a=='reset'&&!$('email').reportValidity())return;
   b.disabled=true;
@@ -573,13 +601,8 @@ document.onclick=async e=>{
         const v={called:Date.now(),win};
         await updateDoc(ref('queue',x.id),v);
         await updateDoc(ref('tickets',x.id),v);
-        /* ===== المناداة الصوتية بالصيغة المطلوبة ===== */
-        try{
-          const arTxt=`حان دور الرقم ${x.no} إلى الشباك ${win}`;
-          const u=new SpeechSynthesisUtterance(arTxt);
-          u.lang='ar-SA';u.rate=.95;u.pitch=1;
-          speechSynthesis.cancel();speechSynthesis.speak(u);
-        }catch(err){}
+        /* نداء عربي إجباري */
+        speakArabic(`حان دور الرقم ${x.no} إلى الشباك ${win}`);
       }
     }
     if(d.cash)await updateDoc(ref('offices',uid),{cash:d.cash});
@@ -613,7 +636,7 @@ document.onclick=async e=>{
 function syncArea(){area=readArea();draw()}
 addEventListener('hashchange',syncArea);
 syncArea();
-setInterval(()=>{if(!full&&location.hash!='#screen'&&area==='pro'&&isOffice()&&Date.now()-idle>18e5)signOut(auth)},60000);
+setInterval(()=>{if(!big&&location.hash!='#screen'&&area==='pro'&&isOffice()&&Date.now()-idle>18e5)signOut(auth)},60000);
 setInterval(draw,30000);
 </script>
 </body>
