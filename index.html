@@ -135,7 +135,8 @@ newEmail:['البريد الجديد','Nouvel e-mail','New email'],
 changeEmailBtn:['إرسال رابط التأكيد للبريد الجديد','Envoyer le lien de vérification','Send verification link'],
 emailSent:['تم إرسال رابط التأكيد إلى بريدك الجديد. افتحه لتأكيد التغيير.','Lien envoyé au nouvel e-mail. Ouvrez-le pour confirmer.','Link sent to new email. Open it to confirm.'],
 emailSame:['البريد الجديد مطابق للبريد الحالي.','Le nouvel e-mail est identique.','New email is the same as current.'],
-emailInvalid:['اكتب بريداً إلكترونياً صحيحاً.','Entrez un e-mail valide.','Enter a valid email.']
+emailInvalid:['اكتب بريداً إلكترونياً صحيحاً.','Entrez un e-mail valide.','Enter a valid email.'],
+noOffice:['لا توجد مكاتب معتمدة بعد. انتظر موافقة الإدارة.','Aucun bureau approuvé pour le moment.','No approved offices yet.']
 };
 
 const ADMIN_KEY = "dawri-admin-2025";
@@ -148,7 +149,7 @@ const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Algiers'
 let l=0,side='',msg='',detail='',tab='book',reg=true,view='wait',dtab='book',win=1,full=false,sure=false,shown='',idle=Date.now();
 let oreg=false,uid='',profile=null,offices={},queue=[],tickets=[],cp=[],subs=[];
 let isAdmin=false,adminTab='pend',delId='',admMsg='',admKeyInput='';
-let showEmailChange=false,newEmailInput='';
+let newEmailInput='';
 
 const isOffice=()=>offices[uid]?.approved===true;
 const approved=()=>Object.entries(offices).filter(([k,o])=>o.approved===true);
@@ -162,7 +163,7 @@ const officesList=()=>list('offices',approved().map(([k,o])=>o.name));
 const cash=o=>t(offices[o]?.cash||'unk');
 const map=q=>`<a style="color:inherit" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}">📍 ${t('map')}</a>`;
 const near=()=>`<p><a class="go" style="display:block;text-align:center;border-radius:12px;padding:12px;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('مكتب بريد بالقرب مني')}">🧭 ${t('near')}</a></p><p><small>${t('legend')}</small></p>`;
-const officeCards=()=>`<div class="card"><strong>${t('offs')}</strong>${near()}${approved().map(([k,o])=>{const n=waiting(k).length;return `<hr><div class="row"><strong>${esc(o.name)}</strong><button data-pick="${esc(o.name)}">${t('pickit')}</button></div>${t(n<4?'low':n<9?'mid':'high')} (${n})<br>${t('money')}: ${cash(k)}<br>${map(o.name)}`}).join('')}</div>`;
+const officeCards=()=>{const a=approved();if(!a.length)return `<div class="card"><p>${t('noOffice')}</p></div>`;return `<div class="card"><strong>${t('offs')}</strong>${near()}${a.map(([k,o])=>{const n=waiting(k).length;return `<hr><div class="row"><strong>${esc(o.name)}</strong><button data-pick="${esc(o.name)}">${t('pickit')}</button></div>${t(n<4?'low':n<9?'mid':'high')} (${n})<br>${t('money')}: ${cash(k)}<br>${map(o.name)}`}).join('')}</div>`};
 const status=c=>`<p>${t('s'+(c.st||0))}</p>${c.reply?`<p><strong>${t('reply')}:</strong> ${esc(c.reply)}</p>`:''}`;
 const complaint=c=>`<div class="card"><strong>${t('from')}: ${esc(c.from)}</strong><br>${t('to')}: ${esc(c.to)}<br><small>${new Date(c.at).toLocaleString('fr-FR')}</small><p>${esc(c.text)}</p>${status(c)}</div>`;
 const deskCp=c=>complaint(c).slice(0,-6)+`<textarea id="r${c.id}" rows="2" maxlength="500" aria-label="${t('reply')}" style="display:block;width:100%"></textarea><button class="go" data-reply="${c.id}">${t('answer')}</button><div class="row">${[1,2].map(n=>`<button data-st="${n}" data-i="${c.id}">${t('s'+n)}</button>`).join('')}</div></div>`;
@@ -322,13 +323,14 @@ async function take(){
   const svc=$('svc').value,date=$('date').value,time=$('time').value;
   if((date||time)&&(!date||!time||date<today()||time<'08:00'||time>'16:00')){msg='slot';return}
   const day=date||today(),id=crypto.randomUUID(),counter=ref('counters',o+'_'+day),slot=date?ref('slots',`${o}_${date}_${time}`):null;
+  const u=profile||{first:auth.currentUser?.displayName||'زبون',last:'',birth:'',phone:''};
   await runTransaction(fs,async tx=>{
     const c=await tx.get(counter);
     if(slot&&(await tx.get(slot)).exists())throw{code:t('slot')};
     const no=(c.data()?.n||0)+1,base={uid,officeId:o,day,no,called:0,win:0};
     tx.set(counter,{n:no});if(slot)tx.set(slot,{uid,officeId:o});
     tx.set(ref('queue',id),base);
-    tx.set(ref('tickets',id),{...base,office:offices[o].name,svc,date,time,at:Date.now(),first:profile.first,last:profile.last,birth:profile.birth,phone:profile.phone});
+    tx.set(ref('tickets',id),{...base,office:offices[o].name,svc,date,time,at:Date.now(),first:u.first,last:u.last,birth:u.birth,phone:u.phone});
   });
   $('office').value=$('svc').value='';tab='mine';
 }
