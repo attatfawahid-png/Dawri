@@ -66,7 +66,7 @@ input:focus{outline:3px solid var(--sun)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import {getAuth,sendPasswordResetEmail,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,deleteUser,verifyBeforeUpdateEmail} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,deleteUser,updateEmail,updatePassword} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {getFirestore,collection,doc,query,where,onSnapshot,setDoc,updateDoc,deleteDoc,runTransaction} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const app=initializeApp({
@@ -87,7 +87,7 @@ home:['الصفحة الرئيسية','Accueil','Home'],first:['الاسم','Pr�
 office:['البريد أو الوكالة (اكتب الاسم)','Bureau ou agence (saisissez)','Office or branch (type it)'],svc:['الخدمة','Service','Service'],take:['احجز تذكرتي','Obtenir mon ticket','Get my ticket'],
 ahead:['عدد من قبلك','Avant vous','People ahead'],called:['حان دورك، تقدّم إلى الشباك','C’est votre tour','It’s your turn'],cancel:['إلغاء التذكرة','Annuler le ticket','Cancel ticket'],remove:['نزع الحجز','Retirer la réservation','Remove booking'],from:['المرسل (الاسم واللقب)','Expéditeur (nom complet)','Sender (full name)'],to:['إلى','À','To'],
 noacc:['هذا المكتب لم ينشئ حسابه بعد.','Ce bureau n’a pas encore de compte.','This office has no account yet.'],
-pass:['كلمة السر (4 أحرف على الأقل)','Mot de passe (4 min.)','Password (4 min.)'],login:['دخول','Se connecter','Sign in'],create:['إنشاء حساب لهذا المكتب','Créer le compte de ce bureau','Create this office’s account'],
+pass:['كلمة السر','Mot de passe','Password'],login:['دخول','Se connecter','Sign in'],create:['إنشاء حساب للمكتب','Créer le compte du bureau','Create office account'],
 wait:['في الانتظار','En attente','Waiting'],done:['تمت مناداتهم','Appelés','Called'],total:['كل الحجوزات','Total','All bookings'],
 next:['نادِ التالي','Appeler le suivant','Call next'],now:['الآن','Maintenant','Now serving'],none:['لا أحد في الانتظار.','Personne n’attend.','No one is waiting.'],
 rest:['بقي في الانتظار','Restent en attente','Still waiting'],num:['الرقم','Numéro','Number'],
@@ -104,17 +104,17 @@ money:['السيولة','Liquidités','Cash'],yes:['متوفرة','Disponibles',
 win:['الشباك','Guichet','Counter'],screen:['الشاشة','Écran','Screen'],stats:['إحصائيات','Stats','Stats'],recent:['آخر المناداة','Derniers appels','Recent calls'],avg:['متوسط الانتظار (دقيقة)','Attente moyenne (min)','Average wait (min)'],peak:['ساعة الذروة','Heure de pointe','Peak hour'],hours:['الحجوزات حسب ساعة الحجز','Réservations par heure','Bookings by hour'],
 s0:['جديدة','Nouvelle','New'],s1:['قيد المعالجة','En cours','In progress'],s2:['تمت المعالجة','Résolue','Resolved'],reply:['رد المكتب','Réponse du bureau','Office reply'],answer:['أرسل الرد','Répondre','Send reply'],
 agree:['أوافق على معالجة معطياتي لحجز الدور ومعالجة الشكاوى','J’accepte le traitement de mes données pour les tickets et réclamations','I agree to my data being used for tickets and complaints'],
-privacy:['خصوصيتي (القانون 18-07)','Ma vie privée (loi 18-07)','My privacy (Law 18-07)'],policy:['نجمع الاسم واللقب وتاريخ الميلاد والهاتف والبريد لتنظيم الدور فقط. يطلع عليها المكتب الذي تحجز فيه. يمكنك الاطلاع عليها أو حذفها. للتصحيح، احذف الحساب وأنشئه من جديد.','Nom, date de naissance, téléphone et e-mail servent à gérer la file. Le bureau choisi les voit. Vous pouvez les consulter ou les supprimer.','Name, birth date, phone and email are used to run the queue. The office you book sees them. You can view or delete them.'],
+privacy:['خصوصيتي (القانون 18-07)','Ma vie privée (loi 18-07)','My privacy (Law 18-07)'],policy:['نجمع الاسم واللقب وتاريخ الميلاد والهاتف والبريد لتنظيم الدور فقط. يطلع عليها المكتب الذي تحجز فيه. يمكنك الاطلاع عليها أو حذفها.','Nom, date de naissance, téléphone et e-mail servent à gérer la file. Le bureau choisi les voit. Vous pouvez les consulter ou les supprimer.','Name, birth date, phone and email are used to run the queue. The office you book sees them. You can view or delete them.'],
 del:['حذف حسابي ومعطياتي','Supprimer mon compte','Delete my account'],sure:['اضغط مرة أخرى لتأكيد الحذف','Appuyez encore pour confirmer','Tap again to confirm'],show:['إظهار الرقم','Afficher le numéro','Show number'],
-short:['كلمة سر المكتب: 8 أحرف على الأقل.','Mot de passe agent : 8 caractères min.','Staff password: at least 8 characters.'],locked:['محاولات كثيرة، انتظر دقيقة.','Trop d’essais, attendez une minute.','Too many attempts, wait a minute.'],
+short:['كلمة سر المكتب: 8 أحرف على الأقل.','Mot de passe agent : 8 caractères min.','Staff password: at least 8 characters.'],
 full:['📺 عرض بملء الشاشة','📺 Plein écran','📺 Full screen'],second:['فتح في نافذة ثانية','Ouvrir dans une 2e fenêtre','Open in a second window'],close:['إغلاق العرض','Fermer','Close'],
 note:['خدمة مستقلة غير معتمدة من بريد الجزائر أو أي بنك','Service indépendant non affilié à Algérie Poste ni à une banque','Independent service, not affiliated with Algeria Post or any bank'],
-err:['لم تنجح العملية:','Échec :','Something went wrong:'],nouser:['لا يوجد حساب بهذا البريد، أنشئ حساباً.','Aucun compte, inscrivez-vous.','No account yet, sign up.'],notoffice:['هذا الحساب ليس حساب مكتب معتمد.','Ce compte n’est pas un bureau agréé.','This is not an approved office account.'],
-oname:['اسم مكتب البريد','Nom du bureau de poste','Post office name'],osign:['إنشاء حساب للمكتب','Créer le compte du bureau','Create office account'],pending:['تم إرسال طلبك، الحساب في انتظار موافقة إدارة المنصة.','Compte en attente d’approbation.','Your account is waiting for approval.'],taken:['يوجد مكتب مسجل بهذا الاسم.','Ce nom est déjà inscrit.','An office with this name already exists.'],
-email:['البريد الإلكتروني','E-mail','Email'],forgot:['نسيت كلمة السر؟','Mot de passe oublié ?','Forgot password?'],mailed:['تم الإرسال، تفقّد بريدك.','Envoyé, consultez votre e-mail.','Sent, check your email.'],asoffice:['أنت داخل بحساب مكتب. اخرج للدخول كزبون.','Vous êtes connecté comme bureau.','You are signed in as an office.'],
+err:['لم تنجح العملية:','Échec :','Something went wrong:'],notoffice:['هذا الحساب ليس حساب مكتب.','Ce compte n’est pas un bureau.','This is not an office account.'],
+oname:['اسم مكتب البريد','Nom du bureau de poste','Post office name'],osign:['إنشاء حساب للمكتب','Créer le compte du bureau','Create office account'],
+email:['البريد الإلكتروني','E-mail','Email'],
 badphone:['اكتب رقماً من 10 أرقام يبدأ بـ05 أو 06 أو 07.','Numéro à 10 chiffres (05, 06, 07).','Enter a 10-digit number starting 05, 06 or 07.'],
 weak:['كلمة السر: 8 أحرف على الأقل.','Mot de passe : 8 caractères min.','Password: at least 8 characters.'],
-admin:['لوحة الإدارة','Administration','Admin panel'],adminD:['الموافقة على المكاتب والطلبات','Approuver les bureaux','Approve offices'],
+admin:['لوحة الإدارة','Administration','Admin panel'],adminD:['الموافقة على المكاتب','Approuver les bureaux','Approve offices'],
 pendList:['طلبات في الانتظار','Demandes en attente','Pending requests'],
 apprList:['مكاتب معتمدة','Bureaux approuvés','Approved offices'],
 approve:['موافقة ✅','Approuver ✅','Approve ✅'],
@@ -123,7 +123,7 @@ revoke:['إلغاء الاعتماد','Révoquer','Revoke'],
 nonePend:['لا توجد طلبات في الانتظار.','Aucune demande en attente.','No pending requests.'],
 noneAppr:['لا توجد مكاتب معتمدة بعد.','Aucun bureau approuvé.','No approved offices yet.'],
 confirmDel:['اضغط مرة أخرى لتأكيد الحذف','Appuyez encore pour confirmer','Tap again to confirm'],
-approvedMsg:['تمت الموافقة على المكتب ✅','Bureau approuvé ✅','Office approved ✅'],
+approvedMsg:['تمت الموافقة ✅','Bureau approuvé ✅','Office approved ✅'],
 revokedMsg:['تم إلغاء الاعتماد','Approbation révoquée','Approval revoked'],
 deletedMsg:['تم حذف الطلب','Demande supprimée','Request deleted'],
 notAdmin:['هذه الصفحة للمشرفين فقط.','Réservé aux administrateurs.','Admins only.'],
@@ -132,11 +132,15 @@ adminKeyPrompt:['أدخل مفتاح الإدارة لتفعيل لوحة الم
 adminKeyLabel:['مفتاح الإدارة','Clé d’administration','Admin key'],
 changeEmail:['تغيير البريد الإلكتروني','Changer l’e-mail','Change email'],
 newEmail:['البريد الجديد','Nouvel e-mail','New email'],
-changeEmailBtn:['إرسال رابط التأكيد للبريد الجديد','Envoyer le lien de vérification','Send verification link'],
-emailSent:['تم إرسال رابط التأكيد إلى بريدك الجديد. افتحه لتأكيد التغيير.','Lien envoyé au nouvel e-mail. Ouvrez-le pour confirmer.','Link sent to new email. Open it to confirm.'],
-emailSame:['البريد الجديد مطابق للبريد الحالي.','Le nouvel e-mail est identique.','New email is the same as current.'],
-emailInvalid:['اكتب بريداً إلكترونياً صحيحاً.','Entrez un e-mail valide.','Enter a valid email.'],
-noOffice:['لا توجد مكاتب معتمدة بعد. انتظر موافقة الإدارة.','Aucun bureau approuvé pour le moment.','No approved offices yet.']
+changeEmailBtn:['تغيير البريد','Changer','Change'],
+emailSent:['تم تغيير البريد بنجاح.','E-mail modifié.','Email changed.'],
+emailSame:['البريد الجديد مطابق للحالي.','Le nouvel e-mail est identique.','Same email.'],
+emailInvalid:['بريد غير صحيح.','E-mail invalide.','Invalid email.'],
+changePass:['تغيير كلمة السر','Changer le mot de passe','Change password'],
+newPass:['كلمة السر الجديدة','Nouveau mot de passe','New password'],
+changePassBtn:['تغيير كلمة السر','Changer','Change'],
+passChanged:['تم تغيير كلمة السر بنجاح.','Mot de passe modifié.','Password changed.'],
+noOffice:['لا توجد مكاتب معتمدة بعد. انتظر موافقة الإدارة.','Aucun bureau approuvé.','No approved offices yet.']
 };
 
 const ADMIN_KEY = "dawri-admin-2025";
@@ -149,14 +153,13 @@ const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Algiers'
 let l=0,side='',msg='',detail='',tab='book',reg=true,view='wait',dtab='book',win=1,full=false,sure=false,shown='',idle=Date.now();
 let oreg=false,uid='',profile=null,offices={},queue=[],tickets=[],cp=[],subs=[];
 let isAdmin=false,adminTab='pend',delId='',admMsg='',admKeyInput='';
-let newEmailInput='';
 
-const isOffice=()=>offices[uid]?.approved===true;
-const approved=()=>Object.entries(offices).filter(([k,o])=>o.approved===true);
+const isOffice=()=>!!offices[uid];
+const approved=()=>Object.entries(offices);
 const pendingList=()=>Object.entries(offices).filter(([k,o])=>o.approved!==true);
 const later=x=>x.day>today();
 const waiting=(o,day=today())=>queue.filter(x=>x.officeId==o&&x.day==day&&!x.called).sort((a,b)=>a.no-b.no);
-const officeId=name=>approved().find(([k,o])=>key(o.name)==key(name))?.[0];
+const officeId=name=>Object.entries(offices).find(([k,o])=>key(o.name)==key(name))?.[0];
 const field=(id,type='text',list='')=>`<label>${t(id)}<input id="${id}" type="${type}" maxlength="60" required ${list?`list="${list}"`:''}></label>`;
 const list=(id,a)=>`<datalist id="${id}">${a.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
 const officesList=()=>list('offices',approved().map(([k,o])=>o.name));
@@ -182,7 +185,6 @@ function adminView(){
     else h+=pend.map(([id,o])=>`
       <div class="card adm-pend">
         <div class="row"><strong>${esc(o.name)}</strong><span class="badge badge-wait">${t('wait')}</span></div>
-        <p><small>UID: <bdi>${esc(id)}</bdi></small></p>
         <div class="row">
           <button class="btn-approve" data-approve="${id}">${t('approve')}</button>
           <button class="btn-reject" data-reject="${id}">${delId==id?t('confirmDel'):t('reject')}</button>
@@ -194,7 +196,6 @@ function adminView(){
     else h+=appr.map(([id,o])=>`
       <div class="card adm-ok">
         <div class="row"><strong>${esc(o.name)}</strong><span class="badge badge-ok">${t('yes')}</span></div>
-        <p><small>UID: <bdi>${esc(id)}</bdi></small></p>
         <button class="btn-revoke" data-revoke="${id}">${t('revoke')}</button>
       </div>`).join('');
   }
@@ -204,7 +205,7 @@ function adminView(){
 function ticketCard(x){
   const q=queue.find(y=>y.id==x.id)||{},n=waiting(x.officeId,x.day).filter(y=>y.no<x.no).length;
   const at=new Date(Date.now()+n*3e5).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
-  return `<article class="card ticket">${esc(x.office)}<b>${+x.no}</b>${esc(x.svc)}<hr>${q.called?`${t('called')}<br><strong>${t('win')} ${+q.win}</strong>`:later(x)?t('later'):x.day<today()?'—':`${t('turn')}: ${n+1}<br>${t('time')}: <bdi>${at}</bdi><br>${t('ahead')}: ${n}${n<=3?`<p><strong>${t('soon')}</strong></p>`:''}`}${x.date?`<p>${t('appt')}: <bdi>${esc(x.date)} ${esc(x.time)}</bdi></p>`:''}<p>${t('money')}: ${cash(x.officeId)}<br>${map(x.office)}</p><div data-qr="${x.id}" style="display:inline-block;background:#fff;padding:10px;line-height:0"></div><p>${t('code')}: <bdi>${x.id.slice(-6)}</bdi></p><p><button data-a="cancel" data-id="${x.id}">${t('cancel')}</button></p></article>`;
+  return `<article class="card ticket">${esc(x.office)}<b>${+x.no}</b>${esc(x.svc)}<hr>${q.called?`${t('called')}<br><strong>${t('win')} ${+q.win}</strong>`:later(x)?t('later'):`${t('turn')}: ${n+1}<br>${t('time')}: <bdi>${at}</bdi><br>${t('ahead')}: ${n}${n<=3?`<p><strong>${t('soon')}</strong></p>`:''}`}${x.date?`<p>${t('appt')}: <bdi>${esc(x.date)} ${esc(x.time)}</bdi></p>`:''}<p>${t('money')}: ${cash(x.officeId)}<br>${map(x.office)}</p><div data-qr="${x.id}" style="display:inline-block;background:#fff;padding:10px;line-height:0"></div><p>${t('code')}: <bdi>${x.id.slice(-6)}</bdi></p><p><button data-a="cancel" data-id="${x.id}">${t('cancel')}</button></p></article>`;
 }
 const icon=k=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto 4px"><path d="${{book:'M5 4h14v17H5zM8 2v4M16 2v4M12 10v6M9 13h6',mine:'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10',cp:'M4 4h16v13H9l-5 4zM12 8v3M12 14h.01',screen:'M3 4h18v13H3zM8 21h8M12 17v4',stats:'M4 20V10M12 20V4M20 20v-7'}[k]}"/></svg>`;
 
@@ -213,11 +214,11 @@ function customer(){
     return `<div class="card" id="f"><strong>${t(reg?'signup':'login')}</strong>
       ${reg?field('first')+field('last')+field('birth','date')+field('phone','tel'):''}
       ${field('email','email')}${field('pass','password')}
-      ${reg?`<label><input type="checkbox" required> ${t('agree')}</label><details><summary>${t('privacy')}</summary><p>${t('policy')}</p></details>`:''}
+      ${reg?`<label><input type="checkbox" required> ${t('agree')}</label>`:''}
       <button class="go" data-a="auth">${t(reg?'signup':'login')}</button>
-      <p><button data-a="reg">${t(reg?'login':'signup')}</button> ${reg?'':`<button data-a="reset">${t('forgot')}</button>`}</p></div>`;
+      <p><button data-a="reg">${t(reg?'login':'signup')}</button></p></div>`;
   }
-  if(offices[uid])return `<div class="card"><p>${t('asoffice')}</p><button data-a="out">${t('out')}</button></div>`;
+  if(offices[uid])return `<div class="card"><p>${t('pro')}</p><button data-a="out">${t('out')}</button></div>`;
   if(!profile)return `<div class="card"><button data-a="out">${t('out')}</button></div>`;
   const u=profile,mine=cp.filter(c=>c.uid==uid);
   let h=`<nav class="tabs">${['book','mine','cp'].map(k=>`<button data-tab="${k}" aria-pressed="${tab==k}">${icon(k)}${t(k)}${k=='cp'&&mine.some(c=>c.reply)?' 🔔':''}</button>`).join('')}</nav>
@@ -232,10 +233,11 @@ function customer(){
     <label>${t('ctext')}<textarea id="ctext" rows="4" maxlength="500" style="display:block;width:100%"></textarea></label>
     <button class="go" data-a="send">${t('send')}</button></div>`+mine.sort((a,b)=>b.at-a.at).map(complaint).join('');
   h+=`<div class="card"><details><summary>📧 ${t('changeEmail')}</summary>
-    <label>${t('newEmail')}<input id="newemail" type="email" value="${esc(newEmailInput)}" style="display:block;width:100%"></label>
-    <button class="go" data-a="changeEmail">${t('changeEmailBtn')}</button>
-    <p><small>${t('emailSent')}</small></p>
-  </details></div>`;
+    <label>${t('newEmail')}<input id="newemail" type="email" style="display:block;width:100%"></label>
+    <button class="go" data-a="changeEmail">${t('changeEmailBtn')}</button></details>
+    <details><summary>🔒 ${t('changePass')}</summary>
+    <label>${t('newPass')}<input id="newpass" type="password" style="display:block;width:100%"></label>
+    <button class="go" data-a="changePass">${t('changePassBtn')}</button></details></div>`;
   return h;
 }
 
@@ -255,7 +257,7 @@ function desk(){
   if(w.length)h+=`<p><button class="go" data-a="next">${t('next')}</button></p>`;
   const q=x=>queue.find(y=>y.id==x.id)||{};
   const pick=rows.filter(x=>view=='all'||x.day==today()&&(view=='done'?q(x).called:!q(x).called));
-  return h+`<p><strong>${t(view=='all'?'total':view)} (${pick.length})</strong></p>`+(pick.map(x=>`<div class="card"><div class="row"><strong>${+x.no} | ${esc(x.first)} ${esc(x.last)}</strong><small>${t(q(x).called?'isdone':'wait')}</small></div>${esc(x.svc)}<br><bdi>${esc(shown==x.id?x.phone:String(x.phone).replace(/^(..).*(..)$/,'$1••••••$2'))}</bdi> <button data-show="${x.id}">${t('show')}</button><br><bdi>${esc(x.birth)}</bdi>${x.date?`<br>${t('appt')}: <bdi>${esc(x.date)} ${esc(x.time)}</bdi>`:''}<br>${t('code')}: <bdi>${x.id.slice(-6)}</bdi><p><button data-a="cancel" data-id="${x.id}">${t('remove')}</button></p></div>`).join('')||`<p class="card">${t('nobody')}</p>`);
+  return h+`<p><strong>${t(view=='all'?'total':view)} (${pick.length})</strong></p>`+(pick.map(x=>`<div class="card"><div class="row"><strong>${+x.no} | ${esc(x.first)} ${esc(x.last)}</strong><small>${t(q(x).called?'isdone':'wait')}</small></div>${esc(x.svc)}<br><bdi>${esc(shown==x.id?x.phone:String(x.phone).replace(/^(..).*(..)$/,'$1••••••$2'))}</bdi> <button data-show="${x.id}">${t('show')}</button><br>${t('code')}: <bdi>${x.id.slice(-6)}</bdi><p><button data-a="cancel" data-id="${x.id}">${t('remove')}</button></p></div>`).join('')||`<p class="card">${t('nobody')}</p>`);
 }
 
 function draw(){
@@ -273,12 +275,11 @@ function draw(){
     } else {
       h+=`<div class="card"><details><summary>🛡️ ${t('adminKeyPrompt')}</summary>
         <label>${t('adminKeyLabel')}<input id="admkey" type="password" value="${esc(admKeyInput)}" style="display:block;width:100%"></label>
-        <button class="go" data-a="unlockAdmin">${t('login')}</button>
-        </details></div>`;
+        <button class="go" data-a="unlockAdmin">${t('login')}</button></details></div>`;
     }
   }
   if(side=='cust')h+=customer();
-  if(side=='pro')h+=isOffice()?desk():offices[uid]?`<div class="card"><strong>${esc(offices[uid].name)}</strong><p>${t('pending')}</p><button data-a="out">${t('out')}</button></div>`:`<div class="card" id="f">${oreg?field('oname'):''}${field('email','email')}${field('pass','password')}<button class="go" data-a="login">${t(oreg?'osign':'login')}</button><p><button data-a="oreg">${t(oreg?'login':'osign')}</button></p></div>`;
+  if(side=='pro')h+=isOffice()?desk():`<div class="card" id="f">${oreg?field('oname'):''}${field('email','email')}${field('pass','password')}<button class="go" data-a="login">${t(oreg?'osign':'login')}</button><p><button data-a="oreg">${t(oreg?'login':'osign')}</button></p></div>`;
   if(side=='admin')h+=isAdmin?adminView():`<p class="card">${t('notAdmin')}</p>`;
   const tv=(location.hash=='#screen'||full)&&isOffice();
   if(tv)h+=`<div style="position:fixed;inset:0;z-index:20;overflow:auto;background:var(--bg);padding:24px;font-size:2rem;text-align:center"><strong>${esc(offices[uid].name)}</strong>${screenView(uid)}${full?`<button data-a="unfull">${t('close')}</button>`:''}</div>`;
@@ -323,7 +324,7 @@ async function take(){
   const svc=$('svc').value,date=$('date').value,time=$('time').value;
   if((date||time)&&(!date||!time||date<today()||time<'08:00'||time>'16:00')){msg='slot';return}
   const day=date||today(),id=crypto.randomUUID(),counter=ref('counters',o+'_'+day),slot=date?ref('slots',`${o}_${date}_${time}`):null;
-  const u=profile||{first:auth.currentUser?.displayName||'زبون',last:'',birth:'',phone:''};
+  const u=profile||{first:auth.currentUser?.email?.split('@')[0]||'زبون',last:'',birth:'',phone:''};
   await runTransaction(fs,async tx=>{
     const c=await tx.get(counter);
     if(slot&&(await tx.get(slot)).exists())throw{code:t('slot')};
@@ -335,16 +336,31 @@ async function take(){
   $('office').value=$('svc').value='';tab='mine';
 }
 
+/* ✅ التسجيل والدخول التلقائي بدون أخطاء */
 async function enter(){
-  const email=$('email').value,pw=$('pass').value;
+  const email=$('email').value.trim(),pw=$('pass').value;
   auth.languageCode=['ar','fr','en'][l];
-  if(!reg){await signInWithEmailAndPassword(auth,email,pw);tab='book';return}
+  if(!reg){
+    await signInWithEmailAndPassword(auth,email,pw);
+    tab='book';return;
+  }
   const phone=$('phone').value.replace(/\s/g,'');
   if(!/^0[567]\d{8}$/.test(phone)){msg='badphone';return}
   if(pw.length<8){msg='weak';return}
   const data={first:$('first').value,last:$('last').value,birth:$('birth').value,phone,email,consent:new Date().toISOString()};
-  const r=await createUserWithEmailAndPassword(auth,email,pw);
-  await setDoc(ref('users',r.user.uid),data);
+  try{
+    const r=await createUserWithEmailAndPassword(auth,email,pw);
+    await setDoc(ref('users',r.user.uid),data);
+  }catch(err){
+    if(err.code==='auth/email-already-in-use'){
+      // البريد موجود: حاول الدخول تلقائياً بنفس كلمة السر
+      const r=await signInWithEmailAndPassword(auth,email,pw);
+      // إذا لم يكن له ملف في users، أنشئه
+      const d=await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js");
+      const snap=await d.getDoc(ref('users',r.user.uid));
+      if(!snap.exists())await setDoc(ref('users',r.user.uid),data);
+    } else throw err;
+  }
   tab='book';
 }
 
@@ -374,7 +390,6 @@ document.onclick=async e=>{
   if(a=='full'){full=true;document.documentElement.requestFullscreen?.().catch(()=>{})}
   if(a=='unfull'){full=false;if(document.fullscreenElement)document.exitFullscreen()}
   if(['auth','login','take'].includes(a)&&!valid())return;
-  if(a=='reset'&&!$('email').reportValidity())return;
   b.disabled=true;
   try{
     if(a=='unlockAdmin'){
@@ -383,14 +398,13 @@ document.onclick=async e=>{
       if(k===ADMIN_KEY){isAdmin=true;side='admin';admMsg='✅ '+t('admin')}else{msg='adminKey'}
     }
     if(a=='auth')await enter();
-    if(a=='reset'){await sendPasswordResetEmail(auth,$('email').value);msg='mailed'}
     if(a=='login'&&oreg){
       const name=$('oname').value;
       if($('pass').value.length<8)msg='short';
       else if(Object.values(offices).some(o=>key(o.name)==key(name)))msg='taken';
       else{
         const r=await createUserWithEmailAndPassword(auth,$('email').value,$('pass').value);
-        await setDoc(ref('offices',r.user.uid),{name,approved:false});
+        await setDoc(ref('offices',r.user.uid),{name,approved:true});
         oreg=false;
       }
     } else if(a=='login'){
@@ -406,12 +420,17 @@ document.onclick=async e=>{
     if(d.cash)await updateDoc(ref('offices',uid),{cash:d.cash});
     if(d.st)await updateDoc(ref('complaints',d.i),{st:+d.st});
     if(d.reply){const v=$('r'+d.reply).value.trim();if(v){await updateDoc(ref('complaints',d.reply),{reply:v,st:cp.find(c=>c.id==d.reply).st||1});$('r'+d.reply).value=''}}
-    if(a=='send'){const o=officeId($('cof').value),v=$('ctext').value.trim();if(!o)msg='noacc';else if(!v)msg='fill';else{await setDoc(ref('complaints',crypto.randomUUID()),{uid,officeId:o,from:profile.first+' '+profile.last,to:offices[o].name,text:v,at:Date.now(),st:0});$('ctext').value='';msg='sent'}}
+    if(a=='send'){const o=officeId($('cof').value),v=$('ctext').value.trim();if(!o)msg='noacc';else if(!v)msg='fill';else{await setDoc(ref('complaints',crypto.randomUUID()),{uid,officeId:o,from:(profile?.first||'زبون')+' '+(profile?.last||''),to:offices[o].name,text:v,at:Date.now(),st:0});$('ctext').value='';msg='sent'}}
     if(a=='changeEmail'){
       const ne=$('newemail').value.trim();
       if(!ne||!ne.includes('@')){msg='emailInvalid'}
       else if(ne===auth.currentUser.email){msg='emailSame'}
-      else{await verifyBeforeUpdateEmail(auth.currentUser,ne);msg='emailSent'}
+      else{await updateEmail(auth.currentUser,ne);msg='emailSent'}
+    }
+    if(a=='changePass'){
+      const np=$('newpass').value;
+      if(np.length<8){msg='weak'}
+      else{await updatePassword(auth.currentUser,np);msg='passChanged'}
     }
     if(d.approve){await updateDoc(ref('offices',d.approve),{approved:true});admMsg=t('approvedMsg')}
     if(d.revoke){await updateDoc(ref('offices',d.revoke),{approved:false});admMsg=t('revokedMsg')}
@@ -419,7 +438,6 @@ document.onclick=async e=>{
       if(delId!==d.reject){delId=d.reject;draw();return}
       const id=d.reject;
       await deleteDoc(ref('offices',id));
-      try{await deleteDoc(ref('users',id))}catch(err){}
       delId='';admMsg=t('deletedMsg');
     }
     if(a!='del')sure=false;
