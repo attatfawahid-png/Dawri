@@ -73,6 +73,8 @@ input,select,textarea,.go{display:block;width:100%;margin-top:6px}
 .admin-hero .stat span{font-size:.72rem;color:#cbd5ff}
 .msg{background:linear-gradient(135deg,#fff7d6,#ffeaa7);color:#5b4700;border:1px solid #f5d76e;font-weight:700}
 .wait-card{background:linear-gradient(135deg,#fff7d6,#ffeaa7);color:#5b4700;border:1px solid #f5d76e;text-align:center;padding:26px;border-radius:22px;margin-top:14px}
+.backbar{display:flex;justify-content:flex-start;margin-bottom:6px}
+.backbtn{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;padding:8px 13px;border-radius:999px;background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow)}
 .fade{animation:fade .3s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(max-width:480px){
@@ -115,12 +117,13 @@ const app=initializeApp({
 });
 const auth=getAuth(app),fs=getFirestore(app);
 
-/* ============ الترجمة (مع تصحيح "الشكاوى") ============ */
+/* ============ الترجمة (شكاوي) ============ */
 const L={
 title:['دورك محفوظ.. ووقتك لك','Votre tour est gardé, votre temps est à vous','Your turn is saved, your time is yours'],
 cust:['جهة الزبائن','Espace clients','Customers'],custD:['اختر أي بريد واحجز دورك','Choisissez un bureau et réservez','Pick any office and book'],
 pro:['جهة البريد والبنك','Espace poste et banque','Post and bank'],proD:['حساب خاص بكل مكتب','Un compte par bureau','One account per office'],
-home:['الصفحة الرئيسية','Accueil','Home'],first:['الاسم','Prénom','First name'],last:['اللقب','Nom','Last name'],birth:['تاريخ الميلاد','Date de naissance','Date of birth'],phone:['رقم الهاتف','Téléphone','Phone'],
+home:['الصفحة الرئيسية','Accueil','Home'],back:['الرجوع لاختيار الجهة','Retour au choix','Back to choose'],
+first:['الاسم','Prénom','First name'],last:['اللقب','Nom','Last name'],birth:['تاريخ الميلاد','Date de naissance','Date of birth'],phone:['رقم الهاتف','Téléphone','Phone'],
 office:['البريد أو الوكالة (اكتب الاسم)','Bureau ou agence (saisissez)','Office or branch (type it)'],svc:['الخدمة','Service','Service'],take:['احجز تذكرتي','Obtenir mon ticket','Get my ticket'],
 ahead:['عدد من قبلك','Avant vous','People ahead'],called:['حان دورك، تقدّم إلى الشباك','C’est votre tour','It’s your turn'],cancel:['إلغاء التذكرة','Annuler le ticket','Cancel ticket'],remove:['نزع الحجز','Retirer la réservation','Remove booking'],from:['المرسل (الاسم واللقب)','Expéditeur (nom complet)','Sender (full name)'],to:['إلى','À','To'],
 noacc:['هذا المكتب لم ينشئ حسابه بعد.','Ce bureau n’a pas encore de compte.','This office has no account yet.'],
@@ -129,10 +132,10 @@ wait:['في الانتظار','En attente','Waiting'],done:['تمت منادات
 next:['نادِ التالي','Appeler le suivant','Call next'],now:['الآن','Maintenant','Now serving'],none:['لا أحد في الانتظار.','Personne n’attend.','No one is waiting.'],
 rest:['بقي في الانتظار','Restent en attente','Still waiting'],num:['الرقم','Numéro','Number'],
 turn:['دورك','Votre rang','Your position'],time:['موعدك التقريبي','Heure estimée','Estimated time'],
-cp:['الشكاوى','Réclamations','Complaints'],ctext:['اكتب شكواك','Votre réclamation','Your complaint'],send:['أرسل الشكوى','Envoyer','Send complaint'],sent:['تم إرسال شكواك.','Réclamation envoyée.','Complaint sent.'],fill:['اكتب اسم المكتب ونص الشكوى.','Indiquez le bureau et le texte.','Enter the office and your complaint.'],
+cp:['شكاوي','Réclamations','Complaints'],ctext:['اكتب شكواك','Votre réclamation','Your complaint'],send:['أرسل الشكوى','Envoyer','Send complaint'],sent:['تم إرسال شكواك.','Réclamation envoyée.','Complaint sent.'],fill:['اكتب اسم المكتب ونص الشكوى.','Indiquez le bureau et le texte.','Enter the office and your complaint.'],
 book:['حجز','Réserver','Book'],mine:['تذاكري','Mes tickets','My tickets'],signup:['إنشاء حساب','Créer un compte','Create account'],out:['خروج','Déconnexion','Sign out'],empty:['لا توجد تذاكر بعد.','Aucun ticket.','No tickets yet.'],
 isdone:['تمت مناداته','Appelé','Called'],nobody:['لا يوجد أحد في هذه القائمة.','Liste vide.','Nobody in this list.'],
-nocp:['لا توجد شكاوى بعد.','Aucune réclamation.','No complaints yet.'],
+nocp:['لا توجد شكاوي بعد.','Aucune réclamation.','No complaints yet.'],
 date:['يوم الموعد (اختياري)','Jour du rendez-vous (facultatif)','Appointment day (optional)'],hour:['الساعة','Heure','Time'],appt:['الموعد','Rendez-vous','Appointment'],later:['موعدك في يوم لاحق.','Votre rendez-vous est à venir.','Your appointment is on a later day.'],slot:['اختر يوماً قادماً وساعة متاحة.','Choisissez une date à venir et une heure libre.','Pick an upcoming day and a free time.'],
 soon:['🔔 اقترب دورك، توجّه إلى المكتب','🔔 Bientôt votre tour, allez au bureau','🔔 Almost your turn, head to the office'],code:['رمز التذكرة','Code du ticket','Ticket code'],
 offs:['المكاتب وحالتها','Bureaux et affluence','Offices and crowding'],pickit:['اختر','Choisir','Select'],map:['دلّني إلى هذا المكتب','Itinéraire vers ce bureau','Directions to this office'],near:['دلّني إلى أقرب بريد','Me guider vers la poste la plus proche','Guide me to the nearest post office'],legend:['🟢 هادئ: أقل من 4 في الانتظار. 🟡 متوسط: من 4 إلى 8. 🔴 مزدحم: 9 أو أكثر.','🟢 Calme : moins de 4 en attente. 🟡 Moyen : 4 à 8. 🔴 Chargé : 9 ou plus.','🟢 Quiet: under 4 waiting. 🟡 Moderate: 4 to 8. 🔴 Busy: 9 or more.'],
@@ -140,7 +143,7 @@ low:['🟢 هادئ','🟢 Calme','🟢 Quiet'],mid:['🟡 متوسط','🟡 Moy
 money:['السيولة','Liquidités','Cash'],yes:['متوفرة','Disponibles','Available'],no:['غير متوفرة','Indisponibles','Unavailable'],unk:['غير معلومة','Inconnues','Unknown'],
 win:['الشباك','Guichet','Counter'],screen:['الشاشة','Écran','Screen'],stats:['إحصائيات','Stats','Stats'],recent:['آخر المناداة','Derniers appels','Recent calls'],avg:['متوسط الانتظار (دقيقة)','Attente moyenne (min)','Average wait (min)'],peak:['ساعة الذروة','Heure de pointe','Peak hour'],hours:['الحجوزات حسب ساعة الحجز','Réservations par heure','Bookings by hour'],
 s0:['جديدة','Nouvelle','New'],s1:['قيد المعالجة','En cours','In progress'],s2:['تمت المعالجة','Résolue','Resolved'],reply:['رد المكتب','Réponse du bureau','Office reply'],answer:['أرسل الرد','Répondre','Send reply'],
-agree:['أوافق على معالجة معطياتي لحجز الدور ومعالجة الشكاوى','J’accepte le traitement de mes données','I agree to my data being used'],
+agree:['أوافق على معالجة معطياتي لحجز الدور ومعالجة الشكاوي','J’accepte le traitement de mes données','I agree to my data being used'],
 privacy:['خصوصيتي','Ma vie privée','My privacy'],policy:['نجمع الاسم واللقب وتاريخ الميلاد والهاتف والبريد لتنظيم الدور فقط.','Nom, date de naissance, téléphone et e-mail servent à gérer la file.','Name, birth date, phone and email are used to run the queue.'],
 del:['حذف حسابي ومعطياتي','Supprimer mon compte','Delete my account'],sure:['اضغط مرة أخرى لتأكيد الحذف','Appuyez encore pour confirmer','Tap again to confirm'],show:['إظهار الرقم','Afficher le numéro','Show number'],
 short:['كلمة سر المكتب: 8 أحرف على الأقل.','Mot de passe agent : 8 caractères min.','Staff password: at least 8 characters.'],
@@ -155,7 +158,7 @@ admin:['لوحة الإدارة','Administration','Admin panel'],adminD:['تحك
 pendList:['طلبات في الانتظار','Demandes en attente','Pending requests'],
 apprList:['مكاتب معتمدة','Bureaux approuvés','Approved offices'],
 usersTab:['المستخدمون','Utilisateurs','Users'],
-cpTab:['الشكاوى','Réclamations','Complaints'],
+cpTab:['شكاوي','Réclamations','Complaints'],
 settingsTab:['الإعدادات','Paramètres','Settings'],
 approve:['موافقة ✅','Approuver ✅','Approve ✅'],
 reject:['رفض/حذف ❌','Refuser/Supprimer ❌','Reject/Delete ❌'],
@@ -180,7 +183,7 @@ changePass:['تغيير كلمة السر','Changer le mot de passe','Change pas
 newPass:['كلمة السر الجديدة','Nouveau mot de passe','New password'],
 changePassBtn:['تغيير كلمة السر','Changer','Change'],
 passChanged:['تم تغيير كلمة السر بنجاح.','Mot de passe modifié.','Password changed.'],
-noOffice:['لا توجد مكاتب معتمدة بعد.','Aucun bureau approuvé.','No approved offices yet.'],
+noOffice:['لا توجد مكاتب بعد.','Aucun bureau.','No offices yet.'],
 forgot:['نسيت كلمة السر؟','Mot de passe oublié ?','Forgot password?'],
 mailed:['تم إرسال رابط إعادة التعيين إلى بريدك.','Lien envoyé à votre e-mail.','Reset link sent.'],
 changeAdminKey:['تغيير مفتاح الإدارة','Changer la clé admin','Change admin key'],
@@ -190,10 +193,12 @@ keySaved:['تم حفظ مفتاح الإدارة الجديد.','Nouvelle clé e
 statOffices:['المكاتب','Bureaux','Offices'],
 statUsers:['المستخدمون','Utilisateurs','Users'],
 statTickets:['التذاكر','Tickets','Tickets'],
-statCp:['الشكاوى','Réclamations','Complaints'],
+statCp:['الشكاوي','Réclamations','Complaints'],
 statQueue:['في الانتظار','En attente','Waiting'],
 pending:['حساب المكتب في انتظار موافقة الإدارة.','Compte en attente d’approbation.','Account waiting for approval.'],
-notCustomer:['هذا الحساب حساب مكتب، استعمل رابط البريد.','Ce compte est un bureau.','This is an office account.']
+notCustomer:['هذا الحساب مسجّل كمكتب. اختر جهة البريد أو سجّل خروجاً.','Ce compte est un bureau.','This account is an office.'],
+goPro:['الانتقال إلى جهة البريد','Aller à l’espace poste','Go to post area'],
+goCust:['الانتقال إلى جهة الزبائن','Aller à l’espace clients','Go to customers area']
 };
 
 const SV=[['سحب أموال','Retrait','Withdrawal'],['إيداع أموال','Versement','Deposit'],['البطاقة الذهبية','Carte Edahabia','Edahabia card'],['استلام طرد','Retrait de colis','Parcel pickup']];
@@ -301,19 +306,24 @@ function ticketCard(x){
 }
 const icon=k=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${{book:'M5 4h14v17H5zM8 2v4M16 2v4M12 10v6M9 13h6',mine:'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10',cp:'M4 4h16v13H9l-5 4zM12 8v3M12 14h.01',screen:'M3 4h18v13H3zM8 21h8M12 17v4',stats:'M4 20V10M12 20V4M20 20v-7'}[k]}"/></svg>`;
 
+function backBar(){return `<div class="backbar"><button class="backbtn" data-a="home">🏠 ${t('back')}</button></div>`}
+
 function customer(){
   if(!uid){
-    return `<div class="card fade" id="f"><strong>${t(reg?'signup':'login')}</strong>
+    return backBar()+`<div class="card fade" id="f"><strong>${t(reg?'signup':'login')}</strong>
       ${reg?field('first')+field('last')+field('birth','date')+field('phone','tel'):''}
       ${field('email','email')}${field('pass','password')}
       ${reg?`<label><input type="checkbox" required> ${t('agree')}</label>`:''}
       <button class="go" data-a="auth">${t(reg?'signup':'login')}</button>
       <p><button data-a="reg">${t(reg?'login':'signup')}</button> ${reg?'':`<button data-a="reset">${t('forgot')}</button>`}</p></div>`;
   }
-  if(isOffice())return `<div class="card"><p>${t('notCustomer')}</p><button class="go" data-a="goPro">${t('pro')}</button><button data-a="out">${t('out')}</button></div>`;
-  if(!profile)return `<div class="card"><button data-a="out">${t('out')}</button></div>`;
+  if(isOffice()){
+    return backBar()+`<div class="card fade"><p>${t('notCustomer')}</p>
+      <div class="row"><button class="go" data-a="goPro">${t('goPro')}</button><button data-a="out">${t('out')}</button></div></div>`;
+  }
+  if(!profile)return backBar()+`<div class="card"><button data-a="out">${t('out')}</button></div>`;
   const u=profile,mine=cp.filter(c=>c.uid==uid);
-  let h=`<nav class="tabs">${['book','mine','cp'].map(k=>`<button data-tab="${k}" aria-pressed="${tab==k}">${icon(k)}${t(k)}${k=='cp'&&mine.some(c=>c.reply)?' 🔔':''}</button>`).join('')}</nav>
+  let h=backBar()+`<nav class="tabs">${['book','mine','cp'].map(k=>`<button data-tab="${k}" aria-pressed="${tab==k}">${icon(k)}${t(k)}${k=='cp'&&mine.some(c=>c.reply)?' 🔔':''}</button>`).join('')}</nav>
   <div class="card row"><strong>${esc(u.first)} ${esc(u.last)}</strong><button data-a="out">${t('out')}</button></div>`;
   if(tab=='book')h+=`<div class="card" id="f">${field('office','text','offices')}${field('svc','text','services')}${officesList()}${list('services',SV.map(v=>v[l]))}
     <label>${t('date')}<input id="date" type="date" min="${today()}" style="display:block;width:100%"></label>
@@ -335,23 +345,24 @@ function customer(){
 
 function proAuth(){
   if(!uid){
-    return `<div class="card fade" id="f">${oreg?field('oname'):''}${field('email','email')}${field('pass','password')}
+    return backBar()+`<div class="card fade" id="f">${oreg?field('oname'):''}${field('email','email')}${field('pass','password')}
       <button class="go" data-a="login">${t(oreg?'osign':'login')}</button>
       <p><button data-a="oreg">${t(oreg?'login':'osign')}</button></p></div>`;
   }
   if(isOffice()){
     if(offices[uid].approved!==true){
-      return `<div class="wait-card fade"><h2>⏳ ${t('pending')}</h2><p>${esc(offices[uid].name)}</p><button data-a="out">${t('out')}</button></div>`;
+      return backBar()+`<div class="wait-card fade"><h2>⏳ ${t('pending')}</h2><p>${esc(offices[uid].name)}</p><button data-a="out">${t('out')}</button></div>`;
     }
     return desk();
   }
-  return `<div class="card"><p>${t('notoffice')}</p><button data-a="out">${t('out')}</button></div>`;
+  return backBar()+`<div class="card fade"><p>${t('notoffice')}</p>
+    <div class="row"><button class="go" data-a="goCust">${t('goCust')}</button><button data-a="out">${t('out')}</button></div></div>`;
 }
 
 function desk(){
   const all=queue.filter(x=>x.officeId==uid&&x.day==today()),w=waiting(uid),done=all.filter(x=>x.called);
   const rows=tickets.filter(x=>x.officeId==uid&&x.day>=today()).sort((a,b)=>a.day.localeCompare(b.day)||a.no-b.no);
-  let h=`<nav class="tabs">${['book','screen','stats','cp'].map(k=>`<button data-dtab="${k}" aria-pressed="${dtab==k}">${icon(k)}${t(k)}</button>`).join('')}</nav>
+  let h=backBar()+`<nav class="tabs">${['book','screen','stats','cp'].map(k=>`<button data-dtab="${k}" aria-pressed="${dtab==k}">${icon(k)}${t(k)}</button>`).join('')}</nav>
   <div class="card row"><strong>${esc(offices[uid].name)}</strong><button data-a="out">${t('out')}</button></div>`;
   if(dtab=='screen')return h+`<p><button class="go" data-a="full">${t('full')}</button></p><p><a style="color:var(--v2)" href="#screen" target="_blank">${t('second')}</a></p>`+screenView(uid);
   if(dtab=='stats')return h+statsView();
@@ -391,10 +402,10 @@ function draw(){
   if(area==='cust')h+=customer();
   if(area==='pro')h+=proAuth();
   if(area==='admin'){
-    if(!isAdmin)h+=`<div class="card fade"><details open><summary>🛡️ ${t('adminKeyPrompt')}</summary>
+    if(!isAdmin)h+=backBar()+`<div class="card fade"><details open><summary>🛡️ ${t('adminKeyPrompt')}</summary>
       <label>${t('adminKeyLabel')}<input id="admkey" type="password" value="${esc(admKeyInput)}" style="display:block;width:100%"></label>
       <button class="go" data-a="unlockAdmin">${t('login')}</button></details></div>`;
-    else h+=adminView();
+    else h+=backBar()+adminView();
   }
   const tv=(location.hash=='#screen'||full)&&area==='pro'&&isOffice();
   if(tv)h+=`<div style="position:fixed;inset:0;z-index:20;overflow:auto;background:var(--bg);padding:24px;font-size:2rem;text-align:center"><strong>${esc(offices[uid].name)}</strong>${screenView(uid)}${full?`<button data-a="unfull">${t('close')}</button>`:''}</div>`;
@@ -494,6 +505,7 @@ document.onclick=async e=>{
   if(a=='cust'){location.hash='#cust';area='cust';msg='';draw();return}
   if(a=='pro'){location.hash='#pro';area='pro';msg='';draw();return}
   if(a=='goPro'){location.hash='#pro';area='pro';msg='';draw();return}
+  if(a=='goCust'){location.hash='#cust';area='cust';msg='';draw();return}
   if(a=='home'){location.hash='';area='home';msg='';draw();return}
   if(a=='reg')reg=!reg;
   if(a=='oreg')oreg=!oreg;
@@ -534,8 +546,22 @@ document.onclick=async e=>{
     if(a=='take')await take();
     if(a=='cancel'){const x=tickets.find(x=>x.id==d.id);if(x)await drop(x)}
     if(a=='del'){if(!sure){sure=true;draw();document.querySelector('[data-a=del]').closest('details').open=true;return}await remove()}
-    if(a=='next'){const x=waiting(uid)[0];if(x){const v={called:Date.now(),win};await updateDoc(ref('queue',x.id),v);await updateDoc(ref('tickets',x.id),v);
-      try{const u=new SpeechSynthesisUtterance(`${t('num')} ${x.no}. ${t('win')} ${win}`);u.lang=['ar-DZ','fr-FR','en-GB'][l];speechSynthesis.cancel();speechSynthesis.speak(u)}catch(err){}}}
+    if(a=='next'){
+      const x=waiting(uid)[0];
+      if(x){
+        const v={called:Date.now(),win};
+        await updateDoc(ref('queue',x.id),v);
+        await updateDoc(ref('tickets',x.id),v);
+        /* ===== النداء الصوتي بالعربية ===== */
+        try{
+          const who=[x.first,x.last].filter(Boolean).join(' ').trim();
+          const arTxt=`حان دور الرقم ${x.no}${who?`، ${who}`:''}، يرجى التوجه إلى الشباك ${win}`;
+          const u=new SpeechSynthesisUtterance(arTxt);
+          u.lang='ar-SA';u.rate=.95;u.pitch=1;
+          speechSynthesis.cancel();speechSynthesis.speak(u);
+        }catch(err){}
+      }
+    }
     if(d.cash)await updateDoc(ref('offices',uid),{cash:d.cash});
     if(d.st)await updateDoc(ref('complaints',d.i),{st:+d.st});
     if(d.reply){const v=$('r'+d.reply).value.trim();if(v){await updateDoc(ref('complaints',d.reply),{reply:v,st:cp.find(c=>c.id==d.reply).st||1});$('r'+d.reply).value=''}}
@@ -564,13 +590,11 @@ document.onclick=async e=>{
   b.disabled=false;draw();
 };
 
+/* ============ التوجيه الصارم بدون خلط ============ */
 function syncArea(){
   const a=readArea();
-  if(a==='admin'||a==='home'){area=a;draw();return}
-  if(!uid){area=a;draw();return}
-  if(a==='cust'&&isOffice()){location.hash='#pro';area='pro';draw();return}
-  if(a==='pro'&&!isOffice()){location.hash='#cust';area='cust';draw();return}
-  area=a;draw();
+  area=a;          /* لا تحويل قسري بين الزبائن والبريد */
+  draw();
 }
 addEventListener('hashchange',syncArea);
 syncArea();
