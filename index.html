@@ -9,8 +9,7 @@
 <style>
 :root{color-scheme:light;--bg:#f3f6fc;--card:#fff;--ink:#0a1a42;--mute:#5b6a8f;--line:#dbe3f4;--sun:#ffc929;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#060e26;--card:#0f1c42;--ink:#eef2ff;--mute:#9daad3;--line:#223365}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#060e26;--card:#0f1c42;--ink:#eef2ff;--mute:#9daad3;--line:#223365}
-*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 Alexandria,Tahoma,sans-serif}
 header{background:linear-gradient(150deg,#081844,#173c9c);color:#fff;padding:20px max(20px,calc(50% - 340px)) 72px}
 .top{display:flex;justify-content:space-between;align-items:center}
@@ -67,8 +66,8 @@ input:focus{outline:3px solid var(--sun)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import {getAuth,sendPasswordResetEmail,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import {getFirestore,collection,doc,query,where,onSnapshot,setDoc,updateDoc,deleteDoc,runTransaction,getDoc} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import {getAuth,sendPasswordResetEmail,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,deleteUser,verifyBeforeUpdateEmail} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getFirestore,collection,doc,query,where,onSnapshot,setDoc,updateDoc,deleteDoc,runTransaction} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const app=initializeApp({
   apiKey:"AIzaSyCwa3Ig1DjVHlRxWGNuaISb6ZgEPUGf8fg",
@@ -130,12 +129,16 @@ deletedMsg:['تم حذف الطلب','Demande supprimée','Request deleted'],
 notAdmin:['هذه الصفحة للمشرفين فقط.','Réservé aux administrateurs.','Admins only.'],
 adminKey:['مفتاح الإدارة غير صحيح.','Clé d’administration incorrecte.','Wrong admin key.'],
 adminKeyPrompt:['أدخل مفتاح الإدارة لتفعيل لوحة المشرف','Entrez la clé admin pour activer le panneau','Enter admin key to enable admin panel'],
-adminKeyLabel:['مفتاح الإدارة','Clé d’administration','Admin key']
+adminKeyLabel:['مفتاح الإدارة','Clé d’administration','Admin key'],
+changeEmail:['تغيير البريد الإلكتروني','Changer l’e-mail','Change email'],
+newEmail:['البريد الجديد','Nouvel e-mail','New email'],
+changeEmailBtn:['إرسال رابط التأكيد للبريد الجديد','Envoyer le lien de vérification','Send verification link'],
+emailSent:['تم إرسال رابط التأكيد إلى بريدك الجديد. افتحه لتأكيد التغيير.','Lien envoyé au nouvel e-mail. Ouvrez-le pour confirmer.','Link sent to new email. Open it to confirm.'],
+emailSame:['البريد الجديد مطابق للبريد الحالي.','Le nouvel e-mail est identique.','New email is the same as current.'],
+emailInvalid:['اكتب بريداً إلكترونياً صحيحاً.','Entrez un e-mail valide.','Enter a valid email.']
 };
 
-/* المفتاح السري للمشرف (يمكنك تغييره) */
 const ADMIN_KEY = "dawri-admin-2025";
-
 const SV=[['سحب أموال','Retrait','Withdrawal'],['إيداع أموال','Versement','Deposit'],['البطاقة الذهبية','Carte Edahabia','Edahabia card'],['استلام طرد','Retrait de colis','Parcel pickup']];
 const $=i=>document.getElementById(i),t=k=>L[k][l];
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -145,6 +148,7 @@ const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Algiers'
 let l=0,side='',msg='',detail='',tab='book',reg=true,view='wait',dtab='book',win=1,full=false,sure=false,shown='',idle=Date.now();
 let oreg=false,uid='',profile=null,offices={},queue=[],tickets=[],cp=[],subs=[];
 let isAdmin=false,adminTab='pend',delId='',admMsg='',admKeyInput='';
+let showEmailChange=false,newEmailInput='';
 
 const isOffice=()=>offices[uid]?.approved===true;
 const approved=()=>Object.entries(offices).filter(([k,o])=>o.approved===true);
@@ -165,7 +169,6 @@ const deskCp=c=>complaint(c).slice(0,-6)+`<textarea id="r${c.id}" rows="2" maxle
 const screenView=o=>{const c=queue.filter(x=>x.officeId==o&&x.day==today()&&x.called).sort((a,b)=>b.called-a.called);return `<div class="card ticket">${t('now')}<b style="font-size:8rem">${c[0]?+c[0].no:'-'}</b>${c[0]?`${t('win')} ${+c[0].win}`:''}</div><div class="card"><strong>${t('recent')}</strong>${c.slice(1,5).map(x=>`<div class="row"><b>${+x.no}</b><span>${t('win')} ${+x.win}</span></div>`).join('')}</div>`};
 const statsView=()=>{const h={},done=tickets.filter(x=>x.called&&!x.date);tickets.forEach(x=>{const k=new Date(x.at).getHours();h[k]=(h[k]||0)+1});const e=Object.entries(h),top=[...e].sort((a,b)=>b[1]-a[1])[0];return `<div class="card">${t('avg')}: <strong>${done.length?Math.round(done.reduce((n,x)=>n+x.called-x.at,0)/done.length/6e4):'-'}</strong><br>${t('peak')}: <strong><bdi>${top?top[0]+':00':'-'}</bdi></strong></div><div class="card"><strong>${t('hours')}</strong>${e.map(([k,n])=>`<div><bdi>${k}:00</bdi> (${n})<progress max="${top[1]}" value="${n}" style="width:100%;accent-color:#ffc929"></progress></div>`).join('')}</div>`};
 
-/* ============ لوحة المشرف ============ */
 function adminView(){
   const pend=pendingList(),appr=approved();
   let h=`<nav class="tabs">
@@ -177,10 +180,7 @@ function adminView(){
     if(!pend.length)h+=`<p class="card">${t('nonePend')}</p>`;
     else h+=pend.map(([id,o])=>`
       <div class="card adm-pend">
-        <div class="row">
-          <strong>${esc(o.name)}</strong>
-          <span class="badge badge-wait">${t('wait')}</span>
-        </div>
+        <div class="row"><strong>${esc(o.name)}</strong><span class="badge badge-wait">${t('wait')}</span></div>
         <p><small>UID: <bdi>${esc(id)}</bdi></small></p>
         <div class="row">
           <button class="btn-approve" data-approve="${id}">${t('approve')}</button>
@@ -192,10 +192,7 @@ function adminView(){
     if(!appr.length)h+=`<p class="card">${t('noneAppr')}</p>`;
     else h+=appr.map(([id,o])=>`
       <div class="card adm-ok">
-        <div class="row">
-          <strong>${esc(o.name)}</strong>
-          <span class="badge badge-ok">${t('yes')}</span>
-        </div>
+        <div class="row"><strong>${esc(o.name)}</strong><span class="badge badge-ok">${t('yes')}</span></div>
         <p><small>UID: <bdi>${esc(id)}</bdi></small></p>
         <button class="btn-revoke" data-revoke="${id}">${t('revoke')}</button>
       </div>`).join('');
@@ -233,6 +230,11 @@ function customer(){
   if(tab=='cp')h+=`<div class="card">${field('office','text','offices').replace('id="office"','id="cof"')}${officesList()}
     <label>${t('ctext')}<textarea id="ctext" rows="4" maxlength="500" style="display:block;width:100%"></textarea></label>
     <button class="go" data-a="send">${t('send')}</button></div>`+mine.sort((a,b)=>b.at-a.at).map(complaint).join('');
+  h+=`<div class="card"><details><summary>📧 ${t('changeEmail')}</summary>
+    <label>${t('newEmail')}<input id="newemail" type="email" value="${esc(newEmailInput)}" style="display:block;width:100%"></label>
+    <button class="go" data-a="changeEmail">${t('changeEmailBtn')}</button>
+    <p><small>${t('emailSent')}</small></p>
+  </details></div>`;
   return h;
 }
 
@@ -403,7 +405,12 @@ document.onclick=async e=>{
     if(d.st)await updateDoc(ref('complaints',d.i),{st:+d.st});
     if(d.reply){const v=$('r'+d.reply).value.trim();if(v){await updateDoc(ref('complaints',d.reply),{reply:v,st:cp.find(c=>c.id==d.reply).st||1});$('r'+d.reply).value=''}}
     if(a=='send'){const o=officeId($('cof').value),v=$('ctext').value.trim();if(!o)msg='noacc';else if(!v)msg='fill';else{await setDoc(ref('complaints',crypto.randomUUID()),{uid,officeId:o,from:profile.first+' '+profile.last,to:offices[o].name,text:v,at:Date.now(),st:0});$('ctext').value='';msg='sent'}}
-    /* ===== أزرار المشرف ===== */
+    if(a=='changeEmail'){
+      const ne=$('newemail').value.trim();
+      if(!ne||!ne.includes('@')){msg='emailInvalid'}
+      else if(ne===auth.currentUser.email){msg='emailSame'}
+      else{await verifyBeforeUpdateEmail(auth.currentUser,ne);msg='emailSent'}
+    }
     if(d.approve){await updateDoc(ref('offices',d.approve),{approved:true});admMsg=t('approvedMsg')}
     if(d.revoke){await updateDoc(ref('offices',d.revoke),{approved:false});admMsg=t('revokedMsg')}
     if(d.reject){
