@@ -73,6 +73,8 @@ input,select,textarea,.go{display:block;width:100%;margin-top:6px}
 .admin-hero .stat span{font-size:.72rem;color:#cbd5ff}
 .msg{background:linear-gradient(135deg,#fff7d6,#ffeaa7);color:#5b4700;border:1px solid #f5d76e;font-weight:700}
 .wait-card{background:linear-gradient(135deg,#fff7d6,#ffeaa7);color:#5b4700;border:1px solid #f5d76e;text-align:center;padding:26px;border-radius:22px;margin-top:14px}
+.screen-box{background:linear-gradient(160deg,#0b1a4a,#312e81 60%,#4c1d95);color:#fff;text-align:center;border-radius:22px;padding:26px;margin-top:14px;border-top:8px solid var(--sun)}
+.screen-box .no{font-size:7rem;font-weight:800;color:var(--sun);line-height:1;display:block;margin:8px 0}
 .fade{animation:fade .3s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(max-width:480px){
@@ -81,6 +83,7 @@ input,select,textarea,.go{display:block;width:100%;margin-top:6px}
   .door{padding:18px}
   .card{padding:16px}
   .ticket b{font-size:3.6rem}
+  .screen-box .no{font-size:5rem}
   .stats{grid-template-columns:repeat(2,1fr)}
 }
 </style>
@@ -114,7 +117,6 @@ const app=initializeApp({
   appId:"1:262784685791:web:54d68132fc4d3d6bc53b6a"
 });
 const auth=getAuth(app),fs=getFirestore(app);
-/* جلسة محفوظة على الجهاز */
 setPersistence(auth,browserLocalPersistence).catch(()=>{});
 
 const L={
@@ -197,7 +199,8 @@ statQueue:['في الانتظار','En attente','Waiting'],
 pending:['حساب المكتب في انتظار موافقة الإدارة.','Compte en attente d’approbation.','Account waiting for approval.'],
 notCustomer:['هذا الحساب مسجّل كمكتب. اختر جهة البريد أو سجّل خروجاً.','Ce compte est un bureau.','This account is an office.'],
 goPro:['الانتقال إلى جهة البريد','Aller à l’espace poste','Go to post area'],
-goCust:['الانتقال إلى جهة الزبائن','Aller à l’espace clients','Go to customers area']
+goCust:['الانتقال إلى جهة الزبائن','Aller à l’espace clients','Go to customers area'],
+dayShift:['خارج ساعات العمل (08:00–16:00)، تم تحويل حجزك إلى يوم الغد.','Hors horaires (08:00–16:00), rendez-vous demain.','Outside working hours (08:00–16:00), moved to tomorrow.']
 };
 
 const SV=[['سحب أموال','Retrait','Withdrawal'],['إيداع أموال','Versement','Deposit'],['البطاقة الذهبية','Carte Edahabia','Edahabia card'],['استلام طرد','Retrait de colis','Parcel pickup']];
@@ -205,6 +208,7 @@ const $=i=>document.getElementById(i),t=k=>L[k][l];
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const key=v=>String(v).trim().toLowerCase().replace(/\s+/g,' ').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Algiers'});
+const tomorrow=()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toLocaleDateString('en-CA',{timeZone:'Africa/Algiers'})};
 
 let l=0,area='home',msg='',detail='',tab='book',reg=true,view='wait',dtab='book',win=1,full=false,sure=false,shown='',idle=Date.now();
 let oreg=false,uid='',profile=null,offices={},queue=[],tickets=[],cp=[],subs=[];
@@ -225,7 +229,11 @@ const officeCards=()=>{const a=allOffices();if(!a.length)return `<div class="car
 const status=c=>`<p>${t('s'+(c.st||0))}</p>${c.reply?`<p><strong>${t('reply')}:</strong> ${esc(c.reply)}</p>`:''}`;
 const complaint=c=>`<div class="card fade"><strong>${t('from')}: ${esc(c.from)}</strong><br>${t('to')}: ${esc(c.to)}<br><small>${new Date(c.at).toLocaleString('fr-FR')}</small><p>${esc(c.text)}</p>${status(c)}</div>`;
 const deskCp=c=>complaint(c).slice(0,-6)+`<textarea id="r${c.id}" rows="2" maxlength="500" aria-label="${t('reply')}" style="display:block;width:100%"></textarea><button class="go" data-reply="${c.id}">${t('answer')}</button><div class="row">${[1,2].map(n=>`<button class="btn-mini" data-st="${n}" data-i="${c.id}">${t('s'+n)}</button>`).join('')}</div></div>`;
-const screenView=o=>{const c=queue.filter(x=>x.officeId==o&&x.day==today()&&x.called).sort((a,b)=>b.called-a.called);return `<div class="card ticket">${t('now')}<b style="font-size:7rem">${c[0]?+c[0].no:'-'}</b>${c[0]?`${t('win')} ${+c[0].win}`:''}</div><div class="card"><strong>${t('recent')}</strong>${c.slice(1,5).map(x=>`<div class="row"><b>${+x.no}</b><span>${t('win')} ${+x.win}</span></div>`).join('')}</div>`};
+const screenView=o=>{
+  const c=queue.filter(x=>x.officeId==o&&x.day==today()&&x.called).sort((a,b)=>b.called-a.called);
+  return `<div class="screen-box">${t('now')}<span class="no">${c[0]?+c[0].no:'-'}</span>${c[0]?`${t('win')} ${+c[0].win}`:''}</div>
+  <div class="card"><strong>${t('recent')}</strong>${c.slice(1,6).map(x=>`<div class="row"><b>${+x.no}</b><span>${t('win')} ${+x.win}</span></div>`).join('')||`<p>${t('nobody')}</p>`}</div>`;
+};
 const statsView=()=>{const h={},done=tickets.filter(x=>x.called&&!x.date);tickets.forEach(x=>{const k=new Date(x.at).getHours();h[k]=(h[k]||0)+1});const e=Object.entries(h),top=[...e].sort((a,b)=>b[1]-a[1])[0];return `<div class="card">${t('avg')}: <strong>${done.length?Math.round(done.reduce((n,x)=>n+x.called-x.at,0)/done.length/6e4):'-'}</strong><br>${t('peak')}: <strong><bdi>${top?top[0]+':00':'-'}</bdi></strong></div><div class="card"><strong>${t('hours')}</strong>${e.map(([k,n])=>`<div><bdi>${k}:00</bdi> (${n})<progress max="${top[1]}" value="${n}" style="width:100%;accent-color:#7c3aed"></progress></div>`).join('')}</div>`};
 
 async function loadUsers(){
@@ -405,7 +413,7 @@ function draw(){
     else h+=adminView();
   }
   const tv=(location.hash=='#screen'||full)&&area==='pro'&&isOffice();
-  if(tv)h+=`<div style="position:fixed;inset:0;z-index:20;overflow:auto;background:var(--bg);padding:24px;font-size:2rem;text-align:center"><strong>${esc(offices[uid].name)}</strong>${screenView(uid)}${full?`<button data-a="unfull">${t('close')}</button>`:''}</div>`;
+  if(tv)h+=`<div style="position:fixed;inset:0;z-index:20;overflow:auto;background:var(--bg);padding:24px;text-align:center"><strong style="font-size:1.4rem">${esc(offices[uid].name)}</strong>${screenView(uid)}${full?`<button data-a="unfull" style="margin-top:14px">${t('close')}</button>`:''}</div>`;
   $('app').innerHTML=h+`<p style="text-align:center"><small>${t('note')}</small></p>`;
   for(const k in keep)if($(k))$(k).value=keep[k];
   if(focus&&$(focus))$(focus).focus();
@@ -442,17 +450,33 @@ const valid=()=>[...document.querySelectorAll('#f input')].every(e=>{if(e.type!=
 const ref=(c,id)=>doc(fs,c,id);
 const drop=async x=>{await deleteDoc(ref('queue',x.id));if(x.date)await deleteDoc(ref('slots',`${x.officeId}_${x.date}_${x.time}`));await deleteDoc(ref('tickets',x.id))};
 
+/* ==== الحجز مع قاعدة ساعات العمل 08:00–16:00 والتجديد اليومي ==== */
 async function take(){
   const o=officeId($('office').value);if(!o){msg='noacc';return}
-  const svc=$('svc').value,date=$('date').value,time=$('time').value;
-  if((date||time)&&(!date||!time||date<today()||time<'08:00'||time>'16:00')){msg='slot';return}
-  const day=date||today(),id=crypto.randomUUID(),counter=ref('counters',o+'_'+day),slot=date?ref('slots',`${o}_${date}_${time}`):null;
+  const svc=$('svc').value;
+  let date=$('date').value,time=$('time').value;
+  /* ساعات العمل 8-16: إن لم يحدد الزبون وقتاً نعتبر الآن */
+  if(!date&&!time){
+    const now=new Date();
+    const hh=now.getHours(),mm=now.getMinutes();
+    const hm=hh*60+mm;
+    if(hm<8*60||hm>=16*60){
+      /* خارج ساعات العمل -> يوم الغد */
+      date=tomorrow();time='08:00';msg='dayShift';
+    } else {
+      date=today();time=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+    }
+  } else {
+    if(!date||!time||time<'08:00'||time>'16:00'){msg='slot';return}
+    if(date<today()){msg='slot';return}
+  }
+  const day=date,id=crypto.randomUUID(),counter=ref('counters',o+'_'+day),slot=ref('slots',`${o}_${date}_${time}`);
   const u=profile||{first:auth.currentUser?.email?.split('@')[0]||'زبون',last:'',birth:'',phone:''};
   await runTransaction(fs,async tx=>{
     const c=await tx.get(counter);
-    if(slot&&(await tx.get(slot)).exists())throw{code:t('slot')};
     const no=(c.data()?.n||0)+1,base={uid,officeId:o,day,no,called:0,win:0};
-    tx.set(counter,{n:no});if(slot)tx.set(slot,{uid,officeId:o});
+    tx.set(counter,{n:no});
+    tx.set(slot,{uid,officeId:o,at:Date.now()});
     tx.set(ref('queue',id),base);
     tx.set(ref('tickets',id),{...base,office:offices[o].name,svc,date,time,at:Date.now(),first:u.first,last:u.last,birth:u.birth,phone:u.phone});
   });
@@ -549,9 +573,9 @@ document.onclick=async e=>{
         const v={called:Date.now(),win};
         await updateDoc(ref('queue',x.id),v);
         await updateDoc(ref('tickets',x.id),v);
+        /* ===== المناداة الصوتية بالصيغة المطلوبة ===== */
         try{
-          const who=[x.first,x.last].filter(Boolean).join(' ').trim();
-          const arTxt=`حان دور الرقم ${x.no}${who?`، ${who}`:''}، يرجى التوجه إلى الشباك ${win}`;
+          const arTxt=`حان دور الرقم ${x.no} إلى الشباك ${win}`;
           const u=new SpeechSynthesisUtterance(arTxt);
           u.lang='ar-SA';u.rate=.95;u.pitch=1;
           speechSynthesis.cancel();speechSynthesis.speak(u);
@@ -586,12 +610,7 @@ document.onclick=async e=>{
   b.disabled=false;draw();
 };
 
-/* التوجيه الصارم: لا تحويل قسري بين الزبائن والبريد */
-function syncArea(){
-  const a=readArea();
-  area=a;
-  draw();
-}
+function syncArea(){area=readArea();draw()}
 addEventListener('hashchange',syncArea);
 syncArea();
 setInterval(()=>{if(!full&&location.hash!='#screen'&&area==='pro'&&isOffice()&&Date.now()-idle>18e5)signOut(auth)},60000);
